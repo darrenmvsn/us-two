@@ -47,6 +47,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // No page uses next/image; turned off, `/_next/image` no longer fetches and resizes on request.
   images: { unoptimized: true },
+  async rewrites() {
+    // IndexNow checks its key at the site's root (`/<key>.txt`); the route answers only for `INDEXNOW_KEY`.
+    return [{ source: "/:key([A-Za-z0-9-]{8,128})\\.txt", destination: "/api/indexnow/:key" }];
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: SECURITY_HEADERS },

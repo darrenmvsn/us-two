@@ -5,6 +5,8 @@ const setPlayerCookie = vi.fn();
 vi.mock('@/lib/couple/game', () => ({ startCouple: (...args: unknown[]) => startCouple(...args) }));
 vi.mock('@/lib/http/player-session', () => ({ setPlayerCookie: (...args: unknown[]) => setPlayerCookie(...args) }));
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
+const readFirstTouch = vi.fn();
+vi.mock('@/lib/server/first-touch-cookie', () => ({ readFirstTouch: () => readFirstTouch() }));
 
 const { POST } = await import('./route');
 
@@ -21,6 +23,7 @@ function post(body: unknown, contentType = 'application/json') {
 beforeEach(() => {
   startCouple.mockReset().mockResolvedValue({ token: 't', coupleId: 'c' });
   setPlayerCookie.mockReset();
+  readFirstTouch.mockReset().mockResolvedValue(null);
 });
 
 describe('POST /api/couples', () => {
@@ -41,9 +44,15 @@ describe('POST /api/couples', () => {
   it('starts a game, trims the name, falls back to UTC for an unknown zone and sets the cookie', async () => {
     const res = await POST(post({ name: ' Alex ', timeZone: 'Mars/Base' }));
     expect(res.status).toBe(201);
-    expect(startCouple).toHaveBeenCalledWith({}, { name: 'Alex', timeZone: 'UTC' });
+    expect(startCouple).toHaveBeenCalledWith({}, { name: 'Alex', timeZone: 'UTC', firstTouch: null });
     expect(setPlayerCookie).toHaveBeenCalledWith('t');
     expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('passes on the channel that first brought this browser', async () => {
+    readFirstTouch.mockResolvedValue({ source: 'google', medium: 'organic' });
+    await POST(post({ name: 'Alex', timeZone: 'UTC' }));
+    expect(startCouple).toHaveBeenCalledWith({}, { name: 'Alex', timeZone: 'UTC', firstTouch: { source: 'google', medium: 'organic' } });
   });
 
   it('rate limits one address', async () => {

@@ -29,14 +29,16 @@ export default function PrivacyPage() {
           nudge names your partner, never an answer.
         </p>
         <p>
-          Playing a pack together on one phone sends us nothing. Your phone remembers which card you reached in each
-          pack, and only your phone has it.
+          Playing a pack together on one phone sends us nothing about your cards. Your phone remembers which card you
+          reached in each pack, and only your phone has it.
         </p>
         <p>
           Your partner sees your answer only after they have answered the same question. Nobody else sees your answers.
         </p>
         <p>
           We count how the app is used (a game started, a question answered) without names or answers, to make it better.
+          When you arrive from a search engine, an app or a tagged link, we count which one it was, and a cookie keeps
+          just its name (like &ldquo;google&rdquo;) for 30 days so we know which ones bring couples.
         </p>
         <p>
           Either of you can end the game in Settings. That deletes the game, both names and every answer straight away,

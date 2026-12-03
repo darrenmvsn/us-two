@@ -15,6 +15,8 @@ export const routeLimits = {
   shareCard: createFixedWindowLimiter({ limit: 20, windowMs: MINUTE }),
   /** Writes inside a game. */
   play: createFixedWindowLimiter({ limit: 60, windowMs: MINUTE }),
+  /** Visit beacons from public pages: one per page load, so a minute's worth is generous. */
+  visit: createFixedWindowLimiter({ limit: 30, windowMs: MINUTE }),
   /** Reads, including the waiting screen's poll every few seconds. */
   read: createFixedWindowLimiter({ limit: 120, windowMs: MINUTE }),
 };

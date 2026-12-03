@@ -1,5 +1,6 @@
 import { Prisma, type Couple, type Player } from '@prisma/client';
 import { cache } from 'react';
+import type { FirstTouch } from '@/lib/analytics/first-touch';
 import type { Db } from '@/lib/prisma';
 import {
   reportCoupleEnded,
@@ -67,7 +68,8 @@ function isUniqueViolation(error: unknown): boolean {
 
 /* ---------- starting and joining ---------- */
 
-export async function startCouple(db: Db, input: { name: string; timeZone: string }, now: Date = new Date()) {
+/** `firstTouch`: the channel that first brought this browser, for analytics only; never stored. */
+export async function startCouple(db: Db, input: { name: string; timeZone: string; firstTouch?: FirstTouch | null }, now: Date = new Date()) {
   const { token, tokenHash } = newPlayerToken();
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -81,7 +83,7 @@ export async function startCouple(db: Db, input: { name: string; timeZone: strin
         },
         include: { players: true },
       });
-      reportCoupleStarted(couple.id, couple.players[0]!.id);
+      reportCoupleStarted(couple.id, couple.players[0]!.id, input.firstTouch ?? null);
       return { token, coupleId: couple.id };
     } catch (error) {
       // An invite code collision (31^10 codes) is retried with a new code.

@@ -1,22 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TINT_BG, packTheme } from '@/components/art/themes';
+import { VisitBeacon } from '@/components/VisitBeacon';
 import { questionsIn } from '@/lib/questions/packs';
 import { togetherPacks } from '@/lib/together/deck';
 
 export const metadata: Metadata = {
   title: 'Play together',
   description: 'Questions for couples to play on one phone tonight. Pick a pack, read a card out loud, both answer.',
+  alternates: { canonical: '/together' },
 };
 
 export default function TogetherPage() {
   return (
     <div className="flex flex-col gap-6">
+      <VisitBeacon landing="together" />
       <div className="flex flex-col gap-1">
         <h1 className="text-display display">
           Together, <em>on one phone.</em>
         </h1>
-        <p className="text-secondary">Pick a pack, read each card out loud and both answer. Free, nothing to sign up for.</p>
+        <p className="text-secondary">
+          Pick a pack, read each card out loud and both answer. Free, nothing to sign up for. Rather read them all at once?{' '}
+          <Link href="/questions" className="link">
+            See every question as a list
+          </Link>
+          .
+        </p>
       </div>
       <ul className="flex flex-col gap-2">
         {togetherPacks().map((pack) => {

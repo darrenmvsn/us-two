@@ -1,4 +1,8 @@
 import { captureProductEvent } from './capture';
+import type { FirstTouch } from './first-touch';
+import type { LandingPage } from './landing-pages';
+import type { VisitSource } from './visit-source';
+import { utcDay } from './visitor-id';
 
 /**
  * The facts Us Two reports, one function each, so call sites pass domain
@@ -9,8 +13,39 @@ import { captureProductEvent } from './capture';
 type Seat = 0 | 1;
 type Kind = 'open' | 'pick';
 
-export function reportCoupleStarted(coupleId: string, playerId: string): void {
-  captureProductEvent({ event: 'couple_started', distinctId: playerId, factId: coupleId, properties: {} });
+export function reportCoupleStarted(coupleId: string, playerId: string, firstTouch: FirstTouch | null = null): void {
+  captureProductEvent({
+    event: 'couple_started',
+    distinctId: playerId,
+    factId: coupleId,
+    properties: firstTouch
+      ? { first_touch_source: firstTouch.source, ...(firstTouch.medium ? { first_touch_medium: firstTouch.medium } : {}) }
+      : {},
+  });
+}
+
+/** A public page opened from a tagged link or another site: one fact per visitor, page, source and UTC day. */
+export function reportVisitAttributed(
+  visitor: string,
+  landing: { page: LandingPage; pack?: string; slug?: string },
+  visit: VisitSource,
+  now: Date = new Date(),
+): void {
+  captureProductEvent({
+    event: 'visit_attributed',
+    distinctId: visitor,
+    factId: [visitor, utcDay(now), landing.page, landing.pack ?? '', landing.slug ?? '', visit.via, visit.source, visit.medium ?? '', visit.campaign ?? '', visit.content ?? ''].join(':'),
+    properties: {
+      landing: landing.page,
+      ...(landing.pack ? { pack: landing.pack } : {}),
+      ...(landing.slug ? { page: landing.slug } : {}),
+      via: visit.via,
+      utm_source: visit.source,
+      ...(visit.medium ? { utm_medium: visit.medium } : {}),
+      ...(visit.campaign ? { utm_campaign: visit.campaign } : {}),
+      ...(visit.content ? { utm_content: visit.content } : {}),
+    },
+  });
 }
 
 export function reportPartnerJoined(coupleId: string, playerId: string, hoursToJoin: number): void {

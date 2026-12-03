@@ -9,6 +9,7 @@ import { QuestionPreview } from '@/components/landing/QuestionPreview';
 import { StickyStart } from '@/components/landing/StickyStart';
 import { TryThisOrThat } from '@/components/landing/TryThisOrThat';
 import { SiteFooter } from '@/components/SiteFooter';
+import { VisitBeacon } from '@/components/VisitBeacon';
 import { Wordmark } from '@/components/Wordmark';
 import { currentPlayer } from '@/lib/http/player-session';
 import { PACKS } from '@/lib/questions/packs';
@@ -127,6 +128,7 @@ export default async function LandingPage() {
       </main>
       <SiteFooter />
       <StickyStart targetId="start-form" />
+      <VisitBeacon landing="home" />
     </>
   );
 }

@@ -38,6 +38,8 @@ npm run build
 | `src/lib/couple/` | Starting, joining, rounds, the schedule, streaks, what each player may see, and extra phones (`devices.ts`) |
 | `src/lib/nudges/` | Web push nudges ("Sam answered, your turn"), off until `VAPID_*` is set; the service worker is `public/sw.js` |
 | `src/lib/share-card/` | Story-sized share cards drawn with `next/og`; fonts in `assets/fonts` |
+| `src/lib/seo/` | The public question lists at `/questions/<slug>` (slugs are permanent), the site URL and the IndexNow key |
+| `src/lib/analytics/` | Server-side PostHog events (`event-catalog.ts`); `visit-source.ts` credits a visit to a tagged link or the site it came from |
 | `src/app/api/` | Thin route handlers (`docs/architecture/api-routes.md`) |
 | `src/app/us/` | The in-game screens |
 | `deploy/oracle/` | The kit for the shared Oracle VM |
@@ -59,3 +61,16 @@ Its size is the `connection_limit` on `DATABASE_URL`:
 When the database is unreachable, pages show the error page and every API
 route answers `503 { error: "unavailable" }` (`src/lib/server/unexpected-error.ts`);
 Together mode keeps working, since it reads nothing from the database.
+
+## Search and attribution
+
+| Variable | What |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | The live origin for the sitemap, canonical tags and share images; default `https://us-two-silk.vercel.app`. Read at build |
+| `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` | Search Console and Bing Webmaster tokens, rendered as meta tags; unset renders none. Read at build, so redeploy after setting |
+| `INDEXNOW_KEY` | Served at `/<key>.txt`; unset is a 404. Then `INDEXNOW_KEY=… node scripts/indexnow.mjs [--dry-run]` sends every sitemap URL to IndexNow |
+
+Public pages report how a visitor arrived with a small beacon
+(`src/components/VisitBeacon.tsx` → `POST /api/visits`): `visit_attributed`,
+and a 30-day `us2_from` cookie holding only the first channel's slug, which
+`couple_started` carries as `first_touch_source`/`first_touch_medium`.

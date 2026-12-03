@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { packTheme } from '@/components/art/themes';
 import { TogetherDeck } from '@/components/together/TogetherDeck';
+import { VisitBeacon } from '@/components/VisitBeacon';
 import { holdsPlayerCookie } from '@/lib/server/player-cookie';
 import { isPackId, packById } from '@/lib/questions/packs';
 import { togetherDeck, togetherPacks } from '@/lib/together/deck';
@@ -23,7 +24,15 @@ function endOfPack(audience: 'couple' | 'anyone', inGame: boolean) {
 
 export async function generateMetadata({ params }: PageProps<'/together/[packId]'>): Promise<Metadata> {
   const pack = openPack((await params).packId);
-  return pack ? { title: `${pack.title} together`, description: pack.blurb } : {};
+  if (!pack) return {};
+  const image = `/api/together/${pack.id}/cards/cover?format=post`;
+  return {
+    title: `${pack.title} together`,
+    description: pack.blurb,
+    alternates: { canonical: `/together/${pack.id}` },
+    openGraph: { images: [{ url: image, width: 1080, height: 1350 }] },
+    twitter: { card: 'summary_large_image', images: [image] },
+  };
 }
 
 export default async function TogetherPackPage({ params }: PageProps<'/together/[packId]'>) {
@@ -31,12 +40,15 @@ export default async function TogetherPackPage({ params }: PageProps<'/together/
   if (!pack) notFound();
   const inGame = await holdsPlayerCookie();
   return (
-    <TogetherDeck
-      packId={pack.id}
-      packTitle={pack.title}
-      tint={packTheme(pack.id).tint}
-      cards={togetherDeck(pack.id)}
-      next={endOfPack(pack.audience, inGame)}
-    />
+    <>
+      <VisitBeacon landing="together_pack" pack={pack.id} />
+      <TogetherDeck
+        packId={pack.id}
+        packTitle={pack.title}
+        tint={packTheme(pack.id).tint}
+        cards={togetherDeck(pack.id)}
+        next={endOfPack(pack.audience, inGame)}
+      />
+    </>
   );
 }
