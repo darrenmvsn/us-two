@@ -38,7 +38,7 @@ npm run build
 | `src/lib/couple/` | Starting, joining, rounds, the schedule, streaks, what each player may see, and extra phones (`devices.ts`) |
 | `src/lib/nudges/` | Web push nudges ("Sam answered, your turn"), off until `VAPID_*` is set; the service worker is `public/sw.js` |
 | `src/lib/share-card/` | Story-sized share cards drawn with `next/og`; fonts in `assets/fonts` |
-| `src/lib/seo/` | The public question lists at `/questions/<slug>` (slugs are permanent), the site URL and the IndexNow key |
+| `src/lib/seo/` | The public question lists at `/questions/<slug>` (slugs are permanent), the site URL and the search engines' verification tokens |
 | `src/lib/analytics/` | Server-side PostHog events (`event-catalog.ts`); `visit-source.ts` credits a visit to a tagged link or the site it came from |
 | `src/app/api/` | Thin route handlers (`docs/architecture/api-routes.md`) |
 | `src/app/us/` | The in-game screens |

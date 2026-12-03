@@ -3,6 +3,14 @@
 import { useEffect } from 'react';
 import type { LandingPage } from '@/lib/analytics/landing-pages';
 
+function originOf(url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '';
+  }
+}
+
 /** Once per page load: moving between our own pages keeps the first page's referrer, which is not a new arrival. */
 let reported = false;
 
@@ -23,7 +31,8 @@ export function VisitBeacon({ landing, pack, page }: { landing: LandingPage; pac
     fetch('/api/visits', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ landing, ...(pack ? { pack } : {}), ...(page ? { page } : {}), search, referrer }),
+      // Only the referring site's origin is read, so a long referrer URL never makes the visit too big to count.
+      body: JSON.stringify({ landing, ...(pack ? { pack } : {}), ...(page ? { page } : {}), search: search.slice(0, 2048), referrer: fromElsewhere ? originOf(referrer) : '' }),
       keepalive: true,
     }).catch(() => undefined);
   }, [landing, pack, page]);

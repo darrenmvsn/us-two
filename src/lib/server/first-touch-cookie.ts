@@ -7,10 +7,11 @@ export async function readFirstTouch(): Promise<FirstTouch | null> {
   return parseFirstTouch((await cookies()).get(FIRST_TOUCH_COOKIE)?.value);
 }
 
-/** Remember the first channel only: a later visit from elsewhere never replaces it. */
+/** Remember the first channel: a later visit never replaces it, except that a known channel replaces an unknown `other` site. */
 export async function keepFirstTouch(source: VisitSource): Promise<void> {
   const jar = await cookies();
-  if (parseFirstTouch(jar.get(FIRST_TOUCH_COOKIE)?.value)) return;
+  const kept = parseFirstTouch(jar.get(FIRST_TOUCH_COOKIE)?.value);
+  if (kept && !(kept.source === 'other' && source.source !== 'other')) return;
   jar.set(FIRST_TOUCH_COOKIE, firstTouchCookieValue(source), {
     httpOnly: true,
     sameSite: 'lax',
