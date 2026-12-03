@@ -11,7 +11,10 @@ is the reference.
    overwrite `X-Forwarded-For` with the real client, so the key cannot be
    chosen; an IPv6 client is keyed by its /64.
 2. **Resolve the player** from the cookie (`currentPlayer()`); none is a 401.
-   Only `POST /api/couples` and `POST /api/couples/join` work without one.
+   Only `POST /api/couples`, `POST /api/couples/join` and the public routes
+   work without one: `POST /api/visits` (the visit beacon), the pack cards
+   under `/api/together/`. (The IndexNow key is a static file,
+   `public/<key>.txt`; it is public by design.)
 3. **Read and validate input**: `readJson` refuses anything but
    `application/json` (415), which is also the CSRF guard, since a cross-site
    form cannot send it without a preflight this app never answers. It also
