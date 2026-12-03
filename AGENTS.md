@@ -57,6 +57,18 @@ when it fits. Building from scratch is the fallback.
   stack page, https://claude.ai/artifact/948zVQ1cpr3LSqcC6F8ogN. Don't
   re-research them without cause.
 
+## Project context pack (read before anything else)
+
+In a project thread or cloud session, start with the shared context pack:
+`/mnt/project-files/context/START.md` (goals, every product, standing rules,
+tools), then `workflow.md` (ask → shipped: frame, plan, build, verify with
+the reviewer agents, send Darren screenshots and a flow recording, implement
+feedback) and the product's page. The agent team's briefs are in
+`/mnt/project-files/context/team/`; brief subagents with
+`/mnt/project-files/context/BRIEF.md`. If the pack is wrong, fix it in the
+same piece of work. On a laptop without the shared folder, this file is
+the rule set.
+
 ## Shared guidelines and learnings
 
 Us Two is one of the mini apps in the Viralab project, and every agent working on
