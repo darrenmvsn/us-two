@@ -245,7 +245,7 @@ function DuelResult({ duel, myName, partnerName }: { duel: DuelView; myName: str
             >
               <span className="font-medium">{pair[mine[i] ?? 0]}</span>
               {same ? (
-                <Heart className="size-5 text-accent fill-accent" aria-label="Matched" />
+                <Heart className="size-5 text-match fill-match" aria-label="Matched" />
               ) : (
                 <span className="size-5" aria-hidden="true" />
               )}

@@ -71,12 +71,12 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
           <div className="max-w-[480px] mx-auto flex flex-col items-center text-center gap-4 py-6">
             <SealedNote className="w-36" />
             <h1 className="text-display display">
-              {info.kind === 'taken' ? 'Someone has already joined with this link.' : 'This link has expired.'}
+              {info.kind === 'taken' ? 'Someone has already joined with this link.' : "This link doesn't work."}
             </h1>
             <p className="text-secondary">
               {info.kind === 'taken'
                 ? 'Already playing on another phone? Open it, go to Settings and add this phone. Otherwise, start a game of your own.'
-                : 'The game it belonged to was ended. Ask your partner for a new link, or start a game of your own.'}
+                : 'It may be mistyped, or the game it belonged to was ended. Ask your partner for a new link, or start a game of your own.'}
             </p>
             <Link href="/" className="btn btn-primary btn-block sm:self-center">
               Start your own game

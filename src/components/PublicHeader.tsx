@@ -18,7 +18,7 @@ export function PublicHeader({ inGame = false, cta = true }: { inGame?: boolean;
             Play on one phone
           </Link>
           {cta ? (
-            <Link href={inGame ? '/us' : '/#start-form'} className="btn btn-primary btn-sm ml-1">
+            <Link href={inGame ? '/us' : '/#start-form'} className="btn btn-outline btn-sm ml-1">
               {inGame ? 'Our game' : 'Start ours'}
             </Link>
           ) : null}

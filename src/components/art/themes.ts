@@ -37,11 +37,11 @@ const FALLBACK: Theme = { icon: MessageCircleHeart, tint: 'blush' };
 
 /** This or that sets: one picture and colour each. Unknown ids fall back, so a new set never breaks the page. */
 const SET_THEMES: Record<string, SetTheme> = {
-  'date-night': { icon: Wine, tint: 'blush', pair: 'lilac' },
+  'date-night': { icon: Wine, tint: 'peach', pair: 'sky' },
   food: { icon: UtensilsCrossed, tint: 'peach', pair: 'mint' },
   home: { icon: Armchair, tint: 'mint', pair: 'butter' },
   travel: { icon: Plane, tint: 'sky', pair: 'peach' },
-  us: { icon: HeartHandshake, tint: 'lilac', pair: 'blush' },
+  us: { icon: HeartHandshake, tint: 'butter', pair: 'mint' },
   weekend: { icon: Sun, tint: 'butter', pair: 'sky' },
 };
 
@@ -59,5 +59,5 @@ const PACK_THEMES: Record<string, Theme> = {
   siblings: { icon: House, tint: 'mint' },
 };
 
-export const setTheme = (id: string): SetTheme => SET_THEMES[id] ?? { ...FALLBACK, pair: 'lilac' };
+export const setTheme = (id: string): SetTheme => SET_THEMES[id] ?? { ...FALLBACK, pair: 'sky' };
 export const packTheme = (id: string): Theme => PACK_THEMES[id] ?? FALLBACK;

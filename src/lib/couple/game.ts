@@ -104,18 +104,23 @@ export type InviteInfo =
   | { kind: 'not_found' };
 
 export async function inviteInfo(db: Db, inviteCode: string): Promise<InviteInfo> {
+  // A public page reads this, so select only what it shows: never an answer, only how many there are.
   const couple = await db.couple.findUnique({
     where: { inviteCode },
-    include: { players: true, rounds: { orderBy: { number: 'desc' }, take: 1, include: { answers: { select: { id: true } } } } },
+    select: {
+      players: { select: { name: true } },
+      rounds: { orderBy: { number: 'desc' }, take: 1, select: { questionId: true, _count: { select: { answers: true } } } },
+    },
   });
   if (!couple) return { kind: 'not_found' };
   if (couple.players.length >= 2) return { kind: 'taken' };
+  // The latest round is the one the partner lands on when they join; before they join, any answer on it is the starter's.
   const latest = couple.rounds[0];
   const question = latest ? questionById(latest.questionId) : undefined;
   return {
     kind: 'open',
     starterName: couple.players[0]?.name ?? '',
-    waiting: question ? { prompt: question.prompt, starterAnswered: latest!.answers.length > 0 } : null,
+    waiting: question ? { prompt: question.prompt, starterAnswered: latest!._count.answers > 0 } : null,
   };
 }
 
