@@ -1,15 +1,17 @@
 import { z } from 'zod';
+import { DEFAULT_POSTHOG_HOST, resolveProjectToken } from './public-config';
 
 /**
  * Product analytics configuration, read from the environment at the
- * boundary. Analytics is off until `POSTHOG_PROJECT_TOKEN` is set, and off
+ * boundary. The committed public token (`public-config.ts`) is the default;
+ * `POSTHOG_PROJECT_TOKEN` overrides it and `off` turns analytics off. Off
  * (with an error logged once) when either variable is malformed: analytics
  * must never stop the server from starting or a request from being served.
  * Ported from DesignLoop (`sysdes-mock/src/lib/analytics/`), same owner.
  */
 
 export const ANALYTICS_ENV_VARS = ['POSTHOG_PROJECT_TOKEN', 'POSTHOG_HOST'] as const;
-export const DEFAULT_POSTHOG_HOST = 'https://us.i.posthog.com';
+export { DEFAULT_POSTHOG_HOST };
 
 export interface AnalyticsConfig {
   /** The PostHog project's public ingestion token (`phc_…`). */
@@ -34,7 +36,7 @@ function presentOrUndefined(value: string | undefined): string | undefined {
 }
 
 export function readAnalyticsConfig(env: Record<string, string | undefined>): AnalyticsConfigResult {
-  const token = presentOrUndefined(env.POSTHOG_PROJECT_TOKEN);
+  const token = resolveProjectToken(env.POSTHOG_PROJECT_TOKEN);
   if (!token) return { kind: 'not_configured' };
 
   const parsed = envSchema.safeParse({

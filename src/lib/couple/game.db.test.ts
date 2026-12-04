@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
+import { setAnalyticsTransportForTests, type AnalyticsEnvelope } from '@/lib/analytics';
 import { createTestDb, TEST_DATABASE_URL } from '@/lib/testing/test-db';
 import { choosePack, endCouple, inviteInfo, joinCouple, loadHome, loadPast, openNextQuestion, resolvePlayer, startCouple, submitAnswer, type PlayerContext } from './game';
 
@@ -10,6 +11,7 @@ run('the daily question, end to end on Postgres', () => {
   let drop: () => Promise<void>;
   beforeAll(async () => ({ db, drop } = await createTestDb()), 60_000);
   afterAll(async () => drop?.());
+  afterEach(() => void setAnalyticsTransportForTests(null));
 
   const day1 = new Date('2026-10-22T09:00:00Z');
   const day2 = new Date('2026-10-23T09:00:00Z');
@@ -36,6 +38,23 @@ run('the daily question, end to end on Postgres', () => {
     const answer = home.round!.question.kind === 'pick' ? { kind: 'pick' as const, choice: 0, guess: 1 } : { kind: 'open' as const, text: 'Yes' };
     await submitAnswer(db, alex, { ...answer, roundId: home.round!.id }, day1);
     expect(await inviteInfo(db, home.inviteCode!)).toEqual({ kind: 'open', starterName: 'Alex', waiting: { prompt, starterAnswered: true } });
+  });
+
+  it('sends each fact as the player who caused it, in their couple', async () => {
+    const events: AnalyticsEnvelope[] = [];
+    setAnalyticsTransportForTests(async (envelope) => void events.push(envelope));
+    const { alex, sam } = await pair();
+    const round = (await loadHome(db, alex, day1)).round!;
+    await submitAnswer(db, alex, { kind: 'pick', roundId: round.id, choice: 0, guess: 1 }, day1);
+    await submitAnswer(db, sam, { kind: 'pick', roundId: round.id, choice: 0, guess: 0 }, day1);
+    await vi.waitFor(() => expect(events.some((e) => e.event === 'round_revealed')).toBe(true));
+    expect(events.map((e) => [e.event, e.distinct_id, e.properties.couple_id])).toEqual([
+      ['couple_started', alex.player.id, alex.couple.id],
+      ['partner_joined', sam.player.id, alex.couple.id],
+      ['question_answered', alex.player.id, alex.couple.id],
+      ['question_answered', sam.player.id, alex.couple.id],
+      ['round_revealed', sam.player.id, alex.couple.id],
+    ]);
   });
 
   it('lets one person join a link, once', async () => {

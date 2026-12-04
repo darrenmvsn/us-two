@@ -1,9 +1,9 @@
 import { Prisma } from '@prisma/client';
 import type { Db } from '@/lib/prisma';
-import type { PlayerContext } from '@/lib/couple/game';
+import { actorOf, type PlayerContext } from '@/lib/couple/game';
 import { duelPlayed, duelRevealed } from '@/lib/nudges/messages';
 import { nudgePlayer } from '@/lib/nudges/send';
-import { reportThisOrThatPlayed, reportThisOrThatRevealed } from '@/lib/analytics/product-events';
+import { reportThisOrThatPlayed, reportThisOrThatRevealed, reportThisOrThatStarted } from '@/lib/analytics/product-events';
 import { THIS_OR_THAT_SETS, matchCount, matchVerdict, thisOrThatSetById, type ThisOrThatSet } from './sets';
 
 /**
@@ -97,7 +97,7 @@ export type StartDuelResult = { kind: 'started'; duelId: string } | { kind: 'one
 export async function startDuel(db: Db, ctx: PlayerContext, setId: string): Promise<StartDuelResult> {
   if (!thisOrThatSetById(setId)) return { kind: 'unknown_set' };
   // Serialise per couple, so two phones pressing Start at once open one set.
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`duel:${ctx.couple.id}`} || current_schema()))`;
     const duels = await tx.duel.findMany({
       where: { coupleId: ctx.couple.id },
@@ -108,6 +108,8 @@ export async function startDuel(db: Db, ctx: PlayerContext, setId: string): Prom
     const duel = await tx.duel.create({ data: { coupleId: ctx.couple.id, setId } });
     return { kind: 'started', duelId: duel.id } as const;
   });
+  if (result.kind === 'started') reportThisOrThatStarted(result.duelId, actorOf(ctx), setId);
+  return result;
 }
 
 export type PicksResult = { kind: 'sent' } | { kind: 'not_found' } | { kind: 'already_sent' } | { kind: 'wrong_length' };
@@ -125,10 +127,10 @@ export async function submitPicks(db: Db, ctx: PlayerContext, duelId: string, ch
     throw error;
   }
   const seat = ctx.player.seat === 1 ? 1 : 0;
-  reportThisOrThatPlayed(picksId, ctx.player.id, seat, set.id);
+  reportThisOrThatPlayed(picksId, actorOf(ctx), seat, set.id);
   const other = duel.picks.find((p) => p.playerId !== ctx.player.id);
   if (other) {
-    reportThisOrThatRevealed(ctx.couple.id, duel.id, set.id, matchCount(choices, other.choices));
+    reportThisOrThatRevealed(duel.id, actorOf(ctx), set.id, matchCount(choices, other.choices));
     nudgePlayer(db, other.playerId, duelRevealed(ctx.player.name, set.title, duel.id));
   } else {
     const partner = ctx.couple.players.find((p) => p.id !== ctx.player.id);

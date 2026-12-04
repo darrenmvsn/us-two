@@ -8,6 +8,7 @@ import type { DuelView } from '@/lib/this-or-that/duels';
 import { callApi } from '@/lib/client/api';
 import { tap } from '@/lib/client/haptics';
 import { usePoll } from '@/lib/client/use-poll';
+import { useTrackOnce } from '@/lib/client/use-track';
 import { useSwipe } from '@/lib/client/use-swipe';
 import { SWIPE_PX } from '@/lib/client/swipe';
 import { APP_NAME } from '@/lib/brand';
@@ -110,8 +111,8 @@ export function DuelPlay({
           Done. Waiting for {partnerName}.
         </h1>
         <p className="text-secondary">Your score shows up here as soon as they have played.</p>
-        <ShareLink path={`/us/this-or-that/${duel.id}`} text={`Your turn: ${duel.set.title}, This or that on ${APP_NAME}.`} label={`Send to ${partnerName}`} primary />
-        {nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} /> : null}
+        <ShareLink path={`/us/this-or-that/${duel.id}`} text={`Your turn: ${duel.set.title}, This or that on ${APP_NAME}.`} label={`Send to ${partnerName}`} link="this_or_that_turn" primary />
+        {nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} placement="this_or_that" /> : null}
       </section>
     );
   }
@@ -207,6 +208,7 @@ function DuelResult({ duel, myName, partnerName }: { duel: DuelView; myName: str
   const theirs = duel.theirs ?? [];
   const matched = duel.matched ?? 0;
   const total = duel.set.items.length;
+  useTrackOnce(duel.id, 'this_or_that_reveal_viewed', { set: duel.set.id, matched });
   return (
     <div className="flex flex-col gap-6">
       {matched >= total / 2 ? <HeartBurst onceKey={`duel:${duel.id}`} strength={matched / total + 0.4} /> : null}
@@ -255,7 +257,7 @@ function DuelResult({ duel, myName, partnerName }: { duel: DuelView; myName: str
         })}
       </ol>
       <div className="flex flex-col sm:flex-row gap-3">
-        <ShareCard src={`/api/us/this-or-that/${duel.id}/card`} fileName={`us-two-${duel.set.id}.png`} label="Share our score" primary />
+        <ShareCard src={`/api/us/this-or-that/${duel.id}/card`} fileName={`us-two-${duel.set.id}.png`} label="Share our score" card="this_or_that" primary />
         <Link href="/us/this-or-that" className="btn btn-outline btn-block">
           Play another set
         </Link>

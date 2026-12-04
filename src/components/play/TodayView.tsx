@@ -9,8 +9,10 @@ import { HeartBurst } from '@/components/art/HeartBurst';
 import { InviteArt } from '@/components/art/InviteArt';
 import { SealedNote } from '@/components/art/SealedNote';
 import type { HomeView } from '@/lib/couple/game';
+import { track } from '@/lib/client/analytics';
 import { callApi } from '@/lib/client/api';
 import { usePoll } from '@/lib/client/use-poll';
+import { useTrackOnce } from '@/lib/client/use-track';
 import { APP_NAME } from '@/lib/brand';
 import { NudgeOffer } from './NudgeToggle';
 import { OpenForm } from './OpenForm';
@@ -50,10 +52,20 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
     setHome(result.data);
   }
 
+  useTrackOnce(round?.state === 'answer' ? round.id : null, 'question_viewed', {
+    kind: round?.question.kind ?? 'open',
+    pack: home.pack.id,
+    round_number: round?.number ?? 0,
+  });
+  useTrackOnce(round?.state === 'revealed' ? round.id : null, 'round_reveal_viewed', { kind: round?.question.kind ?? 'open', round_number: round?.number ?? 0 });
+  // The pack is used up: the server says so in `next`, whatever the last round shows.
+  useTrackOnce(home.next.kind === 'all_answered' ? home.pack.id : null, 'dead_end_reached', { kind: 'out_of_questions' });
+
   // Watch for the partner joining or answering (so "Sam has answered" shows up live); stop once there is nothing to wait for.
   usePoll(!home.partner || round?.state === 'waiting' || (round?.state === 'answer' && !round.partnerIn), POLL_MS, refresh);
 
   async function openNext() {
+    if (round) track('next_question_clicked', { round_number: round.number });
     setBusy(true);
     setError(null);
     const result = await callApi('/api/us/rounds', { method: 'POST' });
@@ -118,7 +130,7 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
               )}
             </div>
             {round.state === 'revealed' ? (
-              <NextUp home={home} busy={busy} onOpen={openNext} share={<ShareCard src={`/api/us/rounds/${round.id}/card`} fileName={`us-two-question-${round.number}.png`} label="Share this one" />} />
+              <NextUp home={home} busy={busy} onOpen={openNext} share={<ShareCard src={`/api/us/rounds/${round.id}/card`} fileName={`us-two-question-${round.number}.png`} label="Share this one" card="round" />} />
             ) : null}
             {error ? (
               <p role="alert" className="p-5 text-caption text-accent-text">
@@ -301,8 +313,8 @@ function Waiting({
           <InviteLink code={invite} />
         </div>
       ) : null}
-      {hasPartner ? <ShareLink path="/us" text={`Your turn on ${APP_NAME}: I answered today's question.`} label={`Nudge ${partnerName}`} /> : null}
-      {hasPartner && nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} /> : null}
+      {hasPartner ? <ShareLink path="/us" text={`Your turn on ${APP_NAME}: I answered today's question.`} label={`Nudge ${partnerName}`} link="nudge" /> : null}
+      {hasPartner && nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} placement="today" /> : null}
     </div>
   );
 }

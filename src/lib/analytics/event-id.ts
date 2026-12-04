@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { COMMON_PROPERTIES, type AnalyticsEventName } from './event-catalog';
+import { ANALYTICS_APP } from './public-config';
 
 /**
  * Deterministic event ids. PostHog keeps one event per `uuid`, so a fact
@@ -33,6 +33,6 @@ export function uuidV5(name: string, namespace: string): string {
 }
 
 /** The `uuid` PostHog stores for one occurrence of `event` about the fact `factId`. */
-export function analyticsEventUuid(event: AnalyticsEventName, factId: string): string {
-  return uuidV5(`${COMMON_PROPERTIES.app}:${event}:${factId}`, UUID_NAMESPACE_URL);
+export function analyticsEventUuid(event: string, factId: string): string {
+  return uuidV5(`${ANALYTICS_APP}:${event}:${factId}`, UUID_NAMESPACE_URL);
 }

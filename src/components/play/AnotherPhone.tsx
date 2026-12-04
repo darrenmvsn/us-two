@@ -130,6 +130,7 @@ export function AnotherPhone({ phones, partnerName, firstPhone }: { phones: Phon
             path={link.path}
             text={link.for === 'me' ? `Open this on your new phone to keep playing ${APP_NAME}.` : `Tap this to get back into our game on ${APP_NAME}.`}
             label={link.for === 'me' ? 'Send the link' : `Send to ${partnerName}`}
+            link={link.for === 'me' ? 'phone_link' : 'partner_phone_link'}
             primary
           />
         </div>

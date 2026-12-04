@@ -5,6 +5,7 @@ import { currentPlayer, setPlayerCookie } from '@/lib/http/player-session';
 import { clientKey } from '@/lib/http/rate-limit';
 import { errorResponse, privateJson, rateLimited, readJson } from '@/lib/http/responses';
 import { prisma } from '@/lib/prisma';
+import { linkBrowserToPlayer } from '@/lib/server/analytics-id-cookie';
 import { guardRoute } from '@/lib/server/unexpected-error';
 
 /** Sign this phone in with a one-time link from Settings. Works without a player, like joining. */
@@ -19,6 +20,7 @@ export const POST = guardRoute(async function POST(request: Request) {
   switch (result.kind) {
     case 'linked':
       await setPlayerCookie(result.token);
+      linkBrowserToPlayer(request, result.playerId);
       return privateJson({ linked: true }, 201);
     case 'already_in':
       return errorResponse(409, 'already_in', 'This phone is already in.');

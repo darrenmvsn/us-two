@@ -42,7 +42,7 @@ describe('POST /api/visits', () => {
     const res = await POST(post(visit));
     expect(res.status).toBe(204);
     expect(recordVisit.mock.calls[0]![1]).toMatchObject({ ownHosts: ['test.local', 'us-two-silk.vercel.app'] });
-    expect(recordVisit.mock.calls[0]![1].visitor).toMatch(/^v_[0-9a-f]{32}$/);
+    expect(recordVisit.mock.calls[0]![1].visitor.visitor).toMatch(/^v_[0-9a-f]{32}$/);
     expect(keepFirstTouch).toHaveBeenCalledWith(source);
   });
 
@@ -60,5 +60,22 @@ describe('POST /api/visits', () => {
     for (let i = 0; i < 31; i += 1) statuses.push((await POST(post(visit, { 'x-forwarded-for': '10.9.9.9' }))).status);
     expect(statuses.at(-1)).toBe(429);
     expect(statuses.slice(0, 30).every((s) => s === 204)).toBe(true);
+  });
+
+  it('credits the visit to the browser analytics id when it has one', async () => {
+    recordVisit.mockReturnValue({ kind: 'unattributed' });
+    await POST(post(visit, { cookie: 'us2_aid=a.0193c2d1-7b8a-7c3e-9f00-1234567890ab' }));
+    expect(recordVisit.mock.calls[0]![1].visitor).toEqual({ visitor: '0193c2d1-7b8a-7c3e-9f00-1234567890ab' });
+  });
+
+  it('credits a browser that already plays to its player, so the visit lands on their person', async () => {
+    recordVisit.mockReturnValue({ kind: 'unattributed' });
+    await POST(post(visit, { cookie: 'us2_aid=p.cmabc123def456' }));
+    expect(recordVisit.mock.calls[0]![1].visitor).toEqual({ player: 'cmabc123def456' });
+  });
+
+  it('records nothing for a crawler', async () => {
+    expect((await POST(post(visit, { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }))).status).toBe(204);
+    expect(recordVisit).not.toHaveBeenCalled();
   });
 });

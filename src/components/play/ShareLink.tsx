@@ -2,12 +2,16 @@
 
 import { Check, Share2 } from 'lucide-react';
 import { useState } from 'react';
+import type { BrowserEventProperties } from '@/lib/analytics/browser-events';
+import { track } from '@/lib/client/analytics';
+
+type SharedLink = BrowserEventProperties<'link_shared'>['link'];
 
 /**
  * Sends a link the way the phone prefers: the share sheet where there is one
  * (iMessage, WhatsApp, Instagram), otherwise a copy to the clipboard.
  */
-export function ShareLink({ path, text, label, primary = false }: { path: string; text: string; label: string; primary?: boolean }) {
+export function ShareLink({ path, text, label, link, primary = false }: { path: string; text: string; label: string; link: SharedLink; primary?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -16,6 +20,7 @@ export function ShareLink({ path, text, label, primary = false }: { path: string
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ text, url });
+        track('link_shared', { link, method: 'share_sheet' });
         return;
       } catch (error) {
         // Closing the sheet is a choice, not an error.
@@ -24,9 +29,11 @@ export function ShareLink({ path, text, label, primary = false }: { path: string
     }
     try {
       await navigator.clipboard.writeText(`${text} ${url}`);
+      track('link_shared', { link, method: 'clipboard' });
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
+      track('error_shown', { kind: 'share_failed' });
       setFailed(true);
     }
   }

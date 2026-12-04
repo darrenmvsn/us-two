@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TrackView } from '@/components/analytics/TrackView';
 import { SealedNote } from '@/components/art/SealedNote';
 import { PublicHeader } from '@/components/PublicHeader';
 
@@ -19,6 +20,7 @@ export default function NotFound() {
           </Link>
         </div>
       </main>
+      <TrackView id="not_found" event="dead_end_reached" properties={{ kind: 'not_found' }} />
     </>
   );
 }

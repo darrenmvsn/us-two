@@ -5,6 +5,7 @@ import { currentPlayer, setPlayerCookie } from '@/lib/http/player-session';
 import { clientKey } from '@/lib/http/rate-limit';
 import { errorResponse, privateJson, rateLimited, readJson } from '@/lib/http/responses';
 import { prisma } from '@/lib/prisma';
+import { linkBrowserToPlayer } from '@/lib/server/analytics-id-cookie';
 import { guardRoute } from '@/lib/server/unexpected-error';
 
 /** Join the game an invite link names, as the second player. */
@@ -19,6 +20,7 @@ export const POST = guardRoute(async function POST(request: Request) {
   switch (result.kind) {
     case 'joined':
       await setPlayerCookie(result.token);
+      linkBrowserToPlayer(request, result.playerId);
       return privateJson({ joined: true }, 201);
     case 'own_invite':
       return errorResponse(409, 'own_invite', 'This is your own link. Send it to your partner instead.');

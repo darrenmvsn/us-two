@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CouplePair } from '@/components/art/Avatar';
+import { TrackView } from '@/components/analytics/TrackView';
 import { LinkPhoneForm } from '@/components/landing/LinkPhoneForm';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Wordmark } from '@/components/Wordmark';
@@ -96,6 +97,8 @@ export default async function LinkPage({ params }: PageProps<'/link/[code]'>) {
         )}
       </main>
       <SiteFooter />
+      <TrackView id={code} event="phone_link_opened" properties={{ state: info.kind, in_game: Boolean(me) }} />
+      {info.kind === 'open' ? null : <TrackView id={code} event="dead_end_reached" properties={{ kind: `phone_link_${info.kind}` }} />}
     </>
   );
 }

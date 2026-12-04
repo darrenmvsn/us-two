@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { Db } from '@/lib/prisma';
-import { reportPhoneLinked } from '@/lib/analytics/product-events';
-import type { PlayerContext } from './game';
+import { reportOtherPhonesSignedOut, reportPhoneLinkMade, reportPhoneLinked } from '@/lib/analytics/product-events';
+import { actorOf, type PlayerContext } from './game';
 import { hashPlayerToken, newInviteCode, newPlayerToken } from './player-token';
 
 /**
@@ -26,12 +26,14 @@ export async function createDeviceLink(db: Db, ctx: PlayerContext, linkFor: Link
   const code = newInviteCode();
   const expiresAt = new Date(now.getTime() + DEVICE_LINK_TTL_MS);
   // One live link per person: a new one retires any unused older one.
-  await db.$transaction([
+  const [, made] = await db.$transaction([
     db.deviceLink.deleteMany({ where: { playerId: target.id, usedAt: null } }),
     db.deviceLink.create({
       data: { playerId: target.id, codeHash: hashPlayerToken(code), createdBySeat: ctx.player.seat, expiresAt, createdAt: now },
+      select: { id: true },
     }),
   ]);
+  reportPhoneLinkMade(made.id, actorOf(ctx), linkFor);
   return { kind: 'created', code, expiresAt };
 }
 
@@ -66,7 +68,7 @@ export async function deviceLinkInfo(db: Db, code: string, current: PlayerContex
   return { kind: 'open', name: link!.player.name, partnerName: partner?.name ?? null };
 }
 
-export type RedeemResult = { kind: 'linked'; token: string } | LinkRefusal;
+export type RedeemResult = { kind: 'linked'; token: string; playerId: string } | LinkRefusal;
 
 /** Signs this phone in as the link's player. A link is spent by the first phone to use it. */
 export async function redeemDeviceLink(db: Db, code: string, current: PlayerContext | null, now: Date = new Date()): Promise<RedeemResult> {
@@ -82,8 +84,8 @@ export async function redeemDeviceLink(db: Db, code: string, current: PlayerCont
     return true;
   });
   if (!linked) return { kind: 'expired' };
-  reportPhoneLinked(link!.id, link!.playerId, link!.createdBySeat === link!.player.seat ? 'self' : 'partner');
-  return { kind: 'linked', token };
+  reportPhoneLinked(link!.id, { playerId: link!.playerId, coupleId: link!.player.coupleId }, link!.createdBySeat === link!.player.seat ? 'self' : 'partner');
+  return { kind: 'linked', token, playerId: link!.playerId };
 }
 
 export interface PhoneView {
@@ -132,4 +134,5 @@ export async function signOutOtherPhones(db: Db, ctx: PlayerContext): Promise<vo
     ops.push(db.player.update({ where: { id: ctx.player.id }, data: { tokenHash: `${SIGNED_OUT_PREFIX}${randomUUID()}` } }));
   }
   await db.$transaction(ops);
+  reportOtherPhonesSignedOut(actorOf(ctx));
 }

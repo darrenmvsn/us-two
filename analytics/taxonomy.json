@@ -1,0 +1,494 @@
+{
+  "app": "us_two",
+  "name": "Us Two",
+  "production_hosts": [
+    "us-two-silk.vercel.app"
+  ],
+  "core_event": "round_revealed",
+  "common_properties": {
+    "server": {
+      "app": "us_two",
+      "env": "production|preview|development",
+      "schema_version": "number",
+      "couple_id": "string (a couple's events)",
+      "$groups": "{couple} (a couple's events)"
+    },
+    "browser": {
+      "app": "us_two",
+      "env": "production|preview|development",
+      "schema_version": "number",
+      "first_utm_source": "string",
+      "first_utm_medium": "string",
+      "first_utm_campaign": "string",
+      "first_utm_content": "string",
+      "first_referrer": "string",
+      "first_referring_domain": "string",
+      "first_landing_path": "string"
+    }
+  },
+  "identity": "distinct_id is the player id for anything a player does (server and browser, one person per player); before playing, the browser's anonymous id from the us2_aid cookie, shared by posthog-js bootstrap and the server. Couples are the PostHog group 'couple'.",
+  "events": [
+    {
+      "name": "$pageview",
+      "source": "posthog",
+      "journey": "acquisition",
+      "description": "A page was opened (posthog-js, every navigation, history changes included).",
+      "properties": {},
+      "max_silence_days": 7
+    },
+    {
+      "name": "$pageleave",
+      "source": "posthog",
+      "journey": "engagement",
+      "description": "A page was left, with scroll depth (posthog-js, defaults 2025-05-24).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$autocapture",
+      "source": "posthog",
+      "journey": "engagement",
+      "description": "A click, change or submit on any element (posthog-js autocapture).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$rageclick",
+      "source": "posthog",
+      "journey": "error",
+      "description": "Several fast clicks on one spot: something did not respond (posthog-js).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$dead_click",
+      "source": "posthog",
+      "journey": "error",
+      "description": "A click that changed nothing on the page (posthog-js dead clicks).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$exception",
+      "source": "posthog",
+      "journey": "error",
+      "description": "A browser error: unhandled, or caught by the page error boundary (posthog-js exceptions).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$web_vitals",
+      "source": "posthog",
+      "journey": "engagement",
+      "description": "Core web vitals for a page view (posthog-js).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$identify",
+      "source": "posthog",
+      "journey": "activation",
+      "description": "A browser became a player: its anonymous id merges into the player id. Sent by the server on start, join and phone link, and by posthog-js on the game pages.",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "$groupidentify",
+      "source": "posthog",
+      "journey": "activation",
+      "description": "The couple group was set for a player's browser (posthog-js group('couple')).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "visit_attributed",
+      "source": "server",
+      "journey": "acquisition",
+      "description": "A public page was opened from a tagged link or another site. Once per visitor, page, source and UTC day. Sent as the player when the browser already plays, else personless.",
+      "properties": {
+        "landing": "home|together|together_pack|questions|question_list",
+        "pack": "string",
+        "page": "string",
+        "via": "tag|referrer",
+        "utm_source": "string",
+        "utm_medium": "string",
+        "utm_campaign": "string",
+        "utm_content": "string"
+      },
+      "max_silence_days": 7
+    },
+    {
+      "name": "couple_started",
+      "source": "server",
+      "journey": "activation",
+      "description": "Someone started a game and got an invite link.",
+      "properties": {
+        "first_touch_source": "string",
+        "first_touch_medium": "string"
+      },
+      "max_silence_days": 7
+    },
+    {
+      "name": "partner_joined",
+      "source": "server",
+      "journey": "activation",
+      "description": "The partner opened the invite and joined: the couple exists.",
+      "properties": {
+        "hours_to_join": "number"
+      },
+      "max_silence_days": 7
+    },
+    {
+      "name": "question_answered",
+      "source": "server",
+      "journey": "core",
+      "description": "A player answered today's question.",
+      "properties": {
+        "seat": "number",
+        "kind": "open|pick",
+        "pack": "string",
+        "round_number": "number"
+      },
+      "max_silence_days": 7
+    },
+    {
+      "name": "round_revealed",
+      "source": "server",
+      "journey": "core",
+      "description": "Both partners answered a round: the north star's unit. Sent as the player whose answer completed it.",
+      "properties": {
+        "kind": "open|pick",
+        "round_number": "number",
+        "matched": "boolean|null"
+      },
+      "max_silence_days": 7
+    },
+    {
+      "name": "pack_chosen",
+      "source": "server",
+      "journey": "engagement",
+      "description": "The couple switched question pack.",
+      "properties": {
+        "pack": "string"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "this_or_that_started",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A player opened a This or that set for the couple.",
+      "properties": {
+        "set": "string"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "this_or_that_played",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A player sent their ten This or that picks.",
+      "properties": {
+        "seat": "number",
+        "set": "string"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "this_or_that_revealed",
+      "source": "server",
+      "journey": "engagement",
+      "description": "Both played a set; sent as the player who finished it.",
+      "properties": {
+        "set": "string",
+        "matched": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "phone_link_made",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A player made a one-time link to sign in another phone, theirs or their partner's.",
+      "properties": {
+        "for": "me|partner"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "phone_linked",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A phone signed in with a one-time link.",
+      "properties": {
+        "added_by": "self|partner"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "other_phones_signed_out",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A player signed out every other phone.",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "nudges_turned_on",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A phone turned on nudges (web push).",
+      "properties": {},
+      "max_silence_days": null
+    },
+    {
+      "name": "couple_ended",
+      "source": "server",
+      "journey": "engagement",
+      "description": "A player ended the game and deleted the couple's data.",
+      "properties": {
+        "rounds_revealed": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "link_shared",
+      "source": "browser",
+      "journey": "activation",
+      "description": "An invite, nudge or sign-in link left the phone, through the share sheet or copied.",
+      "properties": {
+        "link": "invite|nudge|phone_link|partner_phone_link|this_or_that_turn",
+        "method": "share_sheet|clipboard"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "card_shared",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "A result picture was shared through the share sheet, or saved.",
+      "properties": {
+        "card": "round|this_or_that",
+        "method": "share_sheet|download"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "invite_opened",
+      "source": "browser",
+      "journey": "activation",
+      "description": "Someone opened a partner's invite link; state says whether it still works.",
+      "properties": {
+        "state": "open|taken|not_found",
+        "in_game": "boolean"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "phone_link_opened",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "Someone opened a one-time link to sign a phone in.",
+      "properties": {
+        "state": "open|expired|not_found|partner_phone",
+        "in_game": "boolean"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "question_viewed",
+      "source": "browser",
+      "journey": "core",
+      "description": "Today's question was on screen, waiting for this player's answer.",
+      "properties": {
+        "kind": "open|pick",
+        "pack": "string",
+        "round_number": "number"
+      },
+      "max_silence_days": 7
+    },
+    {
+      "name": "round_reveal_viewed",
+      "source": "browser",
+      "journey": "core",
+      "description": "This player saw a revealed round (both answers).",
+      "properties": {
+        "kind": "open|pick",
+        "round_number": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "next_question_clicked",
+      "source": "browser",
+      "journey": "core",
+      "description": "Pressed Next question after a reveal (first day's extra questions).",
+      "properties": {
+        "round_number": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "this_or_that_reveal_viewed",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "This player saw a finished This or that score.",
+      "properties": {
+        "set": "string",
+        "matched": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "nudge_offer_viewed",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "The offer to turn nudges on was shown.",
+      "properties": {
+        "placement": "today|this_or_that"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "nudges_toggled",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "Pressed the nudges switch, and what the phone answered.",
+      "properties": {
+        "to": "on|off",
+        "outcome": "done|blocked|dismissed|failed",
+        "placement": "today|this_or_that|settings"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "together_card_viewed",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "A Together card was on screen (one phone, both of you).",
+      "properties": {
+        "pack": "string",
+        "card_number": "number",
+        "total": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "together_pack_finished",
+      "source": "browser",
+      "journey": "engagement",
+      "description": "The last card of a Together pack was passed.",
+      "properties": {
+        "pack": "string",
+        "total": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "landing_demo_finished",
+      "source": "browser",
+      "journey": "acquisition",
+      "description": "Finished the three-pair This or that taster on the landing page.",
+      "properties": {
+        "matched": "number",
+        "total": "number"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "start_cta_clicked",
+      "source": "browser",
+      "journey": "acquisition",
+      "description": "Pressed the phone's sticky Start ours bar on the landing page.",
+      "properties": {
+        "placement": "sticky_bar"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "dead_end_reached",
+      "source": "browser",
+      "journey": "error",
+      "description": "A page that leads nowhere: unknown page, used or wrong link, no questions left.",
+      "properties": {
+        "kind": "not_found|invite_taken|invite_not_found|invite_in_other_game|phone_link_expired|phone_link_not_found|phone_link_partner_phone|out_of_questions"
+      },
+      "max_silence_days": null
+    },
+    {
+      "name": "error_shown",
+      "source": "browser",
+      "journey": "error",
+      "description": "An error the player met: a page failed, a request was refused, or a link or picture could not be sent.",
+      "properties": {
+        "kind": "page_error|api_error|share_failed|card_failed",
+        "status": "number",
+        "code": "string",
+        "endpoint": "string",
+        "message": "string"
+      },
+      "max_silence_days": null
+    }
+  ],
+  "funnels": [
+    {
+      "name": "Starter: visit to first reveal",
+      "steps": [
+        "$pageview",
+        "couple_started",
+        "link_shared",
+        "question_answered",
+        "round_reveal_viewed"
+      ]
+    },
+    {
+      "name": "Invitee: invite to first reveal",
+      "steps": [
+        "invite_opened",
+        "partner_joined",
+        "question_answered",
+        "round_reveal_viewed"
+      ]
+    },
+    {
+      "name": "Couple: start to first reveal",
+      "aggregation_group": "couple",
+      "steps": [
+        "couple_started",
+        "partner_joined",
+        "question_answered",
+        "round_revealed"
+      ]
+    },
+    {
+      "name": "This or that",
+      "aggregation_group": "couple",
+      "steps": [
+        "this_or_that_started",
+        "this_or_that_played",
+        "this_or_that_revealed"
+      ]
+    },
+    {
+      "name": "Together to daily game",
+      "steps": [
+        "together_card_viewed",
+        "together_pack_finished",
+        "couple_started"
+      ]
+    },
+    {
+      "name": "Search visit to start",
+      "steps": [
+        "visit_attributed",
+        "$pageview",
+        "couple_started"
+      ]
+    }
+  ],
+  "retention": {
+    "start": "question_answered",
+    "return": "question_answered",
+    "why": "Answering is the one thing each player does on every day they play, and it is sent as that player. round_revealed is the north star but is sent once per round, as whichever partner answered second, so per-person retention on it would undercount the partner who answered first; count it per couple (couple_id) instead."
+  }
+}

@@ -2,6 +2,7 @@
 
 import { Heart } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { track } from '@/lib/client/analytics';
 
 /**
  * On a phone, once the name field has scrolled away, a "Start ours" bar
@@ -19,6 +20,7 @@ export function StickyStart({ targetId }: { targetId: string }) {
   }, [targetId]);
 
   function goToField() {
+    track('start_cta_clicked', { placement: 'sticky_bar' });
     const field = document.getElementById(targetId)?.querySelector('input');
     field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     field?.focus({ preventScroll: true });

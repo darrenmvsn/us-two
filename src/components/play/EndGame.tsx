@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { forgetPlayer } from '@/lib/client/analytics';
 import { callApi } from '@/lib/client/api';
 
 /** Two presses, never a browser dialog: the first asks, the second deletes. */
@@ -15,6 +16,7 @@ export function EndGame({ partnerName }: { partnerName: string }) {
     setBusy(true);
     const result = await callApi('/api/us', { method: 'DELETE' });
     if (result.ok) {
+      forgetPlayer();
       router.push('/');
       router.refresh();
       return;

@@ -10,9 +10,11 @@ import { VISIT_TAG_SLUG } from './visit-source';
  * Moatlab's catalogs; the apps are told apart in the shared PostHog project
  * by `app`.
  *
- * There are no accounts: `distinct_id` is the player id (a random cuid), or
- * the couple id for a fact about the pair. Never a name, an answer or any
- * text a player typed.
+ * There are no accounts: `distinct_id` is the player id (a random cuid) for
+ * anything a player does, so one player is one PostHog person, and the
+ * browser's analytics id (`public-config.ts`) for a visitor not yet playing.
+ * A couple's events also carry `couple_id` and the `couple` group. Never a
+ * name, an answer or any text a player typed.
  */
 
 const seat = z.union([z.literal(0), z.literal(1)]);
@@ -36,12 +38,18 @@ const EVENT_SCHEMAS = {
   round_revealed: z.strictObject({ kind: questionKind, round_number: z.number().int().min(1), matched: z.boolean().nullable() }),
   /** The couple switched pack. */
   pack_chosen: z.strictObject({ pack }),
+  /** A player opened a This or that set for the two of them. */
+  this_or_that_started: z.strictObject({ set: pack }),
   /** A player sent their This or that picks. */
   this_or_that_played: z.strictObject({ seat, set: pack }),
   /** Both played a This or that set. */
   this_or_that_revealed: z.strictObject({ set: pack, matched: z.number().int().min(0).max(10) }),
   /** A phone signed in with a one-time link: added by the player, or by their partner to get them back in. */
   phone_linked: z.strictObject({ added_by: z.enum(['self', 'partner']) }),
+  /** A player made a one-time link to sign in another phone: their own (`me`) or their partner's. */
+  phone_link_made: z.strictObject({ for: z.enum(['me', 'partner']) }),
+  /** A player signed out every phone but the one in their hand. */
+  other_phones_signed_out: z.strictObject({}),
   /** A phone turned on nudges (web push). */
   nudges_turned_on: z.strictObject({}),
   /**
@@ -72,20 +80,15 @@ export type AnalyticsEventProperties<E extends AnalyticsEventName> = z.input<(ty
 
 export const ANALYTICS_EVENTS = Object.keys(EVENT_SCHEMAS) as AnalyticsEventName[];
 
+/** The properties one event may carry, with their schemas (the taxonomy test holds them to `analytics/taxonomy.json`). */
+export function eventPropertySchemas(event: AnalyticsEventName): Readonly<Record<string, z.ZodType>> {
+  return EVENT_SCHEMAS[event].shape;
+}
+
 /** Every property name any event may carry (the union of the per-event sets). */
 export const ANALYTICS_PROPERTIES: ReadonlySet<string> = new Set(
   Object.values(EVENT_SCHEMAS).flatMap((schema) => Object.keys(schema.shape)),
 );
-
-/** Set on every event by the capture module itself; no caller supplies them. */
-export const COMMON_PROPERTIES = {
-  app: 'us_two',
-  schema_version: 1,
-  // Every request comes from our server, so GeoIP would only locate the host.
-  $geoip_disable: true,
-  // No accounts: a player never becomes a PostHog person.
-  $process_person_profile: false,
-} as const;
 
 export class AnalyticsVocabularyError extends Error {
   constructor(message: string) {

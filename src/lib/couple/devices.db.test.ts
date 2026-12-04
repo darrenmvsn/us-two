@@ -87,9 +87,14 @@ run('linking another phone, end to end on Postgres', () => {
     // The partner can make one for you too, to get you back in.
     await linkedToken(await link(sam, 'partner', later(3)), later(4));
     await vi.waitFor(() => expect(events.filter((e) => e.event === 'phone_linked')).toHaveLength(2));
-    expect(events.map((e) => [e.distinct_id, e.properties.added_by])).toEqual([
-      [alex.player.id, 'self'],
-      [alex.player.id, 'partner'],
+    expect(events.filter((e) => e.event === 'phone_linked').map((e) => [e.distinct_id, e.properties.added_by, e.properties.couple_id])).toEqual([
+      [alex.player.id, 'self', alex.couple.id],
+      [alex.player.id, 'partner', alex.couple.id],
+    ]);
+    // Each link is made by the player who pressed the button, for themselves or their partner.
+    expect(events.filter((e) => e.event === 'phone_link_made').map((e) => [e.distinct_id, e.properties.for])).toEqual([
+      [alex.player.id, 'me'],
+      [sam.player.id, 'partner'],
     ]);
   });
 

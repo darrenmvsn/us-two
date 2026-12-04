@@ -3,6 +3,9 @@
 import { Bell, BellRing } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { APP_NAME } from '@/lib/brand';
+import type { BrowserEventProperties } from '@/lib/analytics/browser-events';
+import { track } from '@/lib/client/analytics';
+import { useTrackOnce } from '@/lib/client/use-track';
 import { currentNudgeSupport, currentSubscription, resaveSubscription, turnOff, turnOn, type NudgeSupport } from '@/lib/client/nudges';
 
 const SUPPORT_LINE: Record<Exclude<NudgeSupport, 'ready'>, string> = {
@@ -11,8 +14,10 @@ const SUPPORT_LINE: Record<Exclude<NudgeSupport, 'ready'>, string> = {
   unsupported: 'This browser cannot show nudges.',
 };
 
+type Placement = BrowserEventProperties<'nudges_toggled'>['placement'];
+
 /** What this phone can do and whether it is subscribed; null until the browser has been asked. */
-function useNudges(publicKey: string) {
+function useNudges(publicKey: string, placement: Placement) {
   const [support, setSupport] = useState<NudgeSupport | null>(null);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,6 +43,7 @@ function useNudges(publicKey: string) {
     setError(null);
     const change = on ? await turnOff() : await turnOn(publicKey);
     setBusy(false);
+    track('nudges_toggled', { to: on ? 'off' : 'on', outcome: change.kind, placement });
     switch (change.kind) {
       case 'done':
         setOn(!on);
@@ -66,7 +72,7 @@ function ErrorLine({ message }: { message: string | null }) {
 
 /** Settings: nudges on or off for this phone. */
 export function NudgeToggle({ publicKey, partnerName }: { publicKey: string; partnerName: string }) {
-  const { support, on, busy, error, toggle } = useNudges(publicKey);
+  const { support, on, busy, error, toggle } = useNudges(publicKey, 'settings');
   if (support === null) return null;
   const Icon = on ? BellRing : Bell;
   return (
@@ -83,8 +89,9 @@ export function NudgeToggle({ publicKey, partnerName }: { publicKey: string; par
 }
 
 /** The waiting screen: one small offer, only where nudges work and are not on yet. */
-export function NudgeOffer({ publicKey, partnerName }: { publicKey: string; partnerName: string }) {
-  const { support, on, busy, error, toggle } = useNudges(publicKey);
+export function NudgeOffer({ publicKey, partnerName, placement }: { publicKey: string; partnerName: string; placement: Exclude<Placement, 'settings'> }) {
+  const { support, on, busy, error, toggle } = useNudges(publicKey, placement);
+  useTrackOnce(support === 'ready' && !on ? placement : null, 'nudge_offer_viewed', { placement });
   if (support !== 'ready' || on) return null;
   return (
     <div className="flex flex-col items-center gap-1">

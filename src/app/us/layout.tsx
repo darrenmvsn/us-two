@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { PlayerIdentity } from '@/components/analytics/PlayerIdentity';
 import { CouplePair } from '@/components/art/Avatar';
 import { SideNav, TabBar } from '@/components/shell/AppNav';
 import { Wordmark } from '@/components/Wordmark';
@@ -27,6 +28,7 @@ export default async function GameLayout({ children }: { children: React.ReactNo
         <main className="flex-1 min-w-0 max-w-[960px]">{children}</main>
       </div>
       <TabBar />
+      <PlayerIdentity playerId={ctx.player.id} coupleId={ctx.couple.id} seat={ctx.player.seat === 1 ? 1 : 0} hasPartner={Boolean(partner)} />
     </>
   );
 }

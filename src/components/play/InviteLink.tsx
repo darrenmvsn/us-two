@@ -45,7 +45,7 @@ export function InviteLink({ code, primary = true, qr = false }: { code: string;
 
   return (
     <div className="flex flex-col gap-3 w-full">
-      <ShareLink path={path} text={`Play ${APP_NAME} with me: one question a day for the two of us.`} label="Send the link" primary={primary} />
+      <ShareLink path={path} text={`Play ${APP_NAME} with me: one question a day for the two of us.`} label="Send the link" link="invite" primary={primary} />
       <div className="bubble py-2 pr-2 flex items-center gap-2 min-w-0">
         <span className="flex-1 min-w-0 truncate text-caption text-secondary select-all" title={url ?? path}>
           {(url ?? path).replace(/^https?:\/\//, '')}
