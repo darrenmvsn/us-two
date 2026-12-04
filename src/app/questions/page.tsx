@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TINT_BG, packTheme, setTheme } from '@/components/art/themes';
@@ -24,13 +25,13 @@ export default function QuestionListsPage() {
         </h1>
         <p className="text-secondary">Read a list out loud, or play it on one phone. Free, nothing to sign up for.</p>
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="panel divide-rows overflow-hidden">
         {QUESTION_PAGES.map((page) => {
           const theme = pageTheme(page);
           const Icon = theme.icon;
           return (
             <li key={page.slug}>
-              <Link href={`/questions/${page.slug}`} className="option items-start gap-3">
+              <Link href={`/questions/${page.slug}`} className="list-row">
                 <span className={`${TINT_BG[theme.tint]} size-11 rounded-full grid place-items-center shrink-0`} aria-hidden="true">
                   <Icon className="size-5" />
                 </span>
@@ -40,6 +41,7 @@ export default function QuestionListsPage() {
                     <span className="num">{listedQuestions(page).length}</span> questions. {page.intro}
                   </span>
                 </span>
+                <ChevronRight className="size-5 shrink-0 mt-0.5 text-subtle" aria-hidden="true" />
               </Link>
             </li>
           );

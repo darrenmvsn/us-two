@@ -10,7 +10,7 @@ import { StickyStart } from '@/components/landing/StickyStart';
 import { TryThisOrThat } from '@/components/landing/TryThisOrThat';
 import { SiteFooter } from '@/components/SiteFooter';
 import { VisitBeacon } from '@/components/VisitBeacon';
-import { Wordmark } from '@/components/Wordmark';
+import { PublicHeader } from '@/components/PublicHeader';
 import { currentPlayer } from '@/lib/http/player-session';
 import { PACKS } from '@/lib/questions/packs';
 
@@ -24,11 +24,7 @@ export default async function LandingPage() {
   if (await currentPlayer()) redirect('/us');
   return (
     <>
-      <header className="pt-[env(safe-area-inset-top)]">
-        <div className="max-w-[1080px] w-full mx-auto px-4 sm:px-6 h-16 flex items-center">
-        <Wordmark />
-        </div>
-      </header>
+      <PublicHeader cta={false} />
       <main className="flex-1 w-full max-w-[1080px] mx-auto px-4 sm:px-6">
         <section className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center py-8 lg:py-16">
           <div className="flex flex-col gap-6 anim-rise">

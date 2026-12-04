@@ -12,7 +12,7 @@ export default async function GameLayout({ children }: { children: React.ReactNo
   return (
     <>
       <header className="sticky top-0 z-10 bg-background pt-[env(safe-area-inset-top)]">
-        <div className="max-w-[1080px] w-full mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1200px] w-full mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <Wordmark href="/us" />
         <span className="flex items-center gap-2 min-w-0">
           <span className="text-caption text-muted truncate hidden sm:inline">
@@ -22,9 +22,9 @@ export default async function GameLayout({ children }: { children: React.ReactNo
         </span>
         </div>
       </header>
-      <div className="flex-1 w-full max-w-[1080px] mx-auto px-4 sm:px-6 pb-28 md:pb-12 flex gap-10">
+      <div className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 pb-28 md:pb-12 flex gap-8">
         <SideNav />
-        <main className="flex-1 min-w-0 max-w-[640px]">{children}</main>
+        <main className="flex-1 min-w-0 max-w-[960px]">{children}</main>
       </div>
       <TabBar />
     </>

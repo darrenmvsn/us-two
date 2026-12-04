@@ -24,7 +24,7 @@ export default async function SettingsPage() {
   }));
   const nudgeKey = nudgePublicKey();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 max-w-[640px]">
       <h1 className="text-display display">Settings</h1>
       <section className="panel divide-rows">
         <div className="p-5 flex flex-col gap-1">

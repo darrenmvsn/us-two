@@ -1,10 +1,10 @@
 'use client';
 
-import { Check, Flame, Heart, Target } from 'lucide-react';
+import { ArrowLeftRight, Check, Flame, Heart, Lock, MessageCircleHeart, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { Avatar, EmptySeat } from '@/components/art/Avatar';
+import { useState, type ReactNode } from 'react';
+import { Avatar, CouplePair, EmptySeat } from '@/components/art/Avatar';
 import { HeartBurst } from '@/components/art/HeartBurst';
 import { InviteArt } from '@/components/art/InviteArt';
 import { SealedNote } from '@/components/art/SealedNote';
@@ -17,9 +17,12 @@ import { OpenForm } from './OpenForm';
 import { PickForm } from './PickForm';
 import { Reveal } from './Reveal';
 import { ShareCard } from './ShareCard';
+import { InviteLink } from './InviteLink';
 import { ShareLink } from './ShareLink';
 
 const POLL_MS = 5_000;
+/** A guess score of 0 of 1 reads as a verdict; show it once there are a few. */
+const MIN_GUESSES_SHOWN = 3;
 
 function hoursFrom(ms: number): string {
   const hours = Math.floor(ms / 3_600_000);
@@ -47,8 +50,8 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
     setHome(result.data);
   }
 
-  // Watch for the partner joining or answering; stop once there is nothing to wait for.
-  usePoll(!home.partner || round?.state === 'waiting', POLL_MS, refresh);
+  // Watch for the partner joining or answering (so "Sam has answered" shows up live); stop once there is nothing to wait for.
+  usePoll(!home.partner || round?.state === 'waiting' || (round?.state === 'answer' && !round.partnerIn), POLL_MS, refresh);
 
   async function openNext() {
     setBusy(true);
@@ -69,113 +72,213 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
     setBusy(false);
   }
 
+  const invite = !home.partner && home.inviteCode ? home.inviteCode : null;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        {home.streak > 0 ? (
-          <span className="chip bg-tint-butter text-foreground anim-pop">
-            <Flame className="size-3.5 text-accent fill-accent anim-beat" aria-hidden="true" />
-            <span>
-              <span className="num">{home.streak}</span> {home.streak === 1 ? 'day' : 'days'} in a row
-            </span>
-          </span>
-        ) : null}
-        {home.guesses.mine.total > 0 ? (
-          <span className="chip bg-tint-lilac text-foreground anim-pop" style={{ animationDelay: '120ms' }}>
-            <Target className="size-3.5 text-them" aria-hidden="true" />
-            <span>
-              You guessed {partnerName} right <span className="num">{home.guesses.mine.right}</span> of{' '}
-              <span className="num">{home.guesses.mine.total}</span>
-            </span>
-          </span>
-        ) : null}
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_288px] lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-6 min-w-0">
+        <Chips home={home} partnerName={partnerName} />
+
+        {invite && round?.state !== 'waiting' ? <PhoneInvite code={invite} primary={round?.state !== 'answer'} /> : null}
+
+        {round ? (
+          <section key={round.id} className="panel divide-rows anim-rise" aria-labelledby="question">
+            <div className="p-5 flex flex-col gap-2">
+              <p className="eyebrow flex items-center gap-1.5">
+                <Heart className="size-3.5 text-accent fill-accent" aria-hidden="true" />
+                <span>
+                  Question <span className="num">{round.number}</span> · {home.pack.title}
+                </span>
+              </p>
+              <h1 id="question" className="text-display display">
+                {round.question.prompt}
+              </h1>
+            </div>
+            {round.state === 'answer' && round.partnerIn ? <PartnerAnswered partnerName={partnerName} /> : null}
+            <div className="p-5">
+              {round.state === 'answer' ? (
+                round.question.kind === 'pick' ? (
+                  <PickForm
+                    key={round.id}
+                    options={round.question.options}
+                    myName={home.me.name}
+                    partnerName={partnerName}
+                    busy={busy}
+                    onSubmit={(choice, guess) => send({ kind: 'pick', roundId: round.id, choice, guess })}
+                  />
+                ) : (
+                  <OpenForm key={round.id} partnerName={partnerName} busy={busy} onSubmit={(text) => send({ kind: 'open', roundId: round.id, text })} />
+                )
+              ) : round.state === 'waiting' ? (
+                <Waiting myName={home.me.name} partnerName={partnerName} hasPartner={Boolean(home.partner)} invite={invite} nudgeKey={nudgeKey} />
+              ) : (
+                <>
+                  <Reveal round={round} myName={home.me.name} partnerName={partnerName} animate />
+                  {round.matched ? <HeartBurst onceKey={round.id} /> : null}
+                </>
+              )}
+            </div>
+            {round.state === 'revealed' ? (
+              <NextUp home={home} busy={busy} onOpen={openNext} share={<ShareCard src={`/api/us/rounds/${round.id}/card`} fileName={`us-two-question-${round.number}.png`} label="Share this one" />} />
+            ) : null}
+            {error ? (
+              <p role="alert" className="p-5 text-caption text-accent-text">
+                {error}
+              </p>
+            ) : null}
+          </section>
+        ) : (
+          <section className="panel p-6 flex flex-col items-center text-center gap-3">
+            <SealedNote className="w-36" />
+            <p className="text-secondary">You have answered every question we have. New ones are on the way.</p>
+            <Link href="/us/this-or-that" className="btn btn-outline btn-block sm:self-center">
+              Play This or that
+            </Link>
+          </section>
+        )}
       </div>
 
-      {!home.partner && home.inviteCode ? (
-        <section className="panel p-5 flex flex-col sm:flex-row-reverse sm:items-center gap-4 anim-rise" aria-labelledby="invite">
-          <InviteArt className="w-40 sm:w-48 shrink-0 self-center" />
-          <div className="flex flex-col gap-3">
-          <h2 id="invite" className="text-heading display">
-            Send your partner the link
-          </h2>
-          <p className="text-secondary">
-            They open it, type their name and they are in. You can answer now; they will see it once they have answered
-            too.
-          </p>
-          <ShareLink
-            path={`/join/${home.inviteCode}`}
-            text={`Play ${APP_NAME} with me: one question a day for the two of us.`}
-            label="Send invite"
-            primary={round?.state !== 'answer'}
-          />
-          </div>
-        </section>
-      ) : null}
-
-      {round ? (
-        <section key={round.id} className="panel divide-rows anim-rise" aria-labelledby="question">
-          <div className="p-5 flex flex-col gap-2">
-            <p className="eyebrow flex items-center gap-1.5">
-              <Heart className="size-3.5 text-accent fill-accent" aria-hidden="true" />
-              <span>
-                Question <span className="num">{round.number}</span> · {home.pack.title}
-              </span>
-            </p>
-            <h1 id="question" className="text-display display">
-              {round.question.prompt}
-            </h1>
-          </div>
-          <div className="p-5">
-            {round.state === 'answer' ? (
-              round.question.kind === 'pick' ? (
-                <PickForm
-                  key={round.id}
-                  options={round.question.options}
-                  myName={home.me.name}
-                  partnerName={partnerName}
-                  busy={busy}
-                  onSubmit={(choice, guess) => send({ kind: 'pick', roundId: round.id, choice, guess })}
-                />
-              ) : (
-                <OpenForm key={round.id} partnerName={partnerName} busy={busy} onSubmit={(text) => send({ kind: 'open', roundId: round.id, text })} />
-              )
-            ) : round.state === 'waiting' ? (
-              <Waiting myName={home.me.name} partnerName={partnerName} hasPartner={Boolean(home.partner)} nudgeKey={nudgeKey} />
-            ) : (
-              <>
-                <Reveal round={round} myName={home.me.name} partnerName={partnerName} animate />
-                {round.matched ? <HeartBurst onceKey={round.id} /> : null}
-                <div className="pt-5 flex justify-center">
-                  <ShareCard src={`/api/us/rounds/${round.id}/card`} fileName={`us-two-question-${round.number}.png`} label="Share this one" />
-                </div>
-              </>
-            )}
-          </div>
-          {round.state === 'revealed' ? <NextUp home={home} busy={busy} onOpen={openNext} /> : null}
-          {error ? (
-            <p role="alert" className="p-5 text-caption text-accent-text">
-              {error}
-            </p>
-          ) : null}
-        </section>
-      ) : (
-        <section className="panel p-6 flex flex-col items-center text-center gap-3">
-          <SealedNote className="w-36" />
-          <p className="text-secondary">You have answered every question we have. New ones are on the way.</p>
-        </section>
-      )}
+      <aside className="hidden lg:flex flex-col gap-4 sticky top-20">
+        {invite ? (
+          <section className="panel p-5 flex flex-col gap-3" aria-labelledby="invite-wide">
+            <InviteArt className="w-32 self-center" />
+            <InviteHeading id="invite-wide" />
+            <InviteLink code={invite} primary={round?.state !== 'answer'} qr />
+          </section>
+        ) : (
+          <UsSummary home={home} partnerName={partnerName} />
+        )}
+      </aside>
     </div>
   );
 }
 
-/** Your answer sealed in an envelope, a tick by you and three dots by them. */
-function Waiting({ myName, partnerName, hasPartner, nudgeKey }: { myName: string; partnerName: string; hasPartner: boolean; nudgeKey: string | null }) {
+/** Phones: the invite above today's question until it is answered; then it moves into the waiting message. */
+function PhoneInvite({ code, primary }: { code: string; primary: boolean }) {
+  return (
+    <section className="panel p-5 flex flex-col gap-3 anim-rise lg:hidden" aria-labelledby="invite">
+      <InviteHeading id="invite" />
+      <InviteLink code={code} primary={primary} />
+    </section>
+  );
+}
+
+function InviteHeading({ id }: { id: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 id={id} className="text-heading display">
+        Send your partner the link
+      </h2>
+      <p className="text-secondary">They type their first name and they are in. No app, no account.</p>
+    </div>
+  );
+}
+
+/** The partner is in before you: say so, sealed, so answering is the way to see theirs. */
+function PartnerAnswered({ partnerName }: { partnerName: string }) {
+  return (
+    <div className="px-5 pt-4 pb-1 anim-rise">
+      <p className="bubble bubble-them flex items-center gap-3">
+        <Avatar name={partnerName} who="them" size="sm" />
+        <span className="flex-1 min-w-0">
+          <span className="font-semibold">{partnerName} has answered.</span> Answer yours to see theirs.
+        </span>
+        <Lock className="size-4 shrink-0 text-them" aria-hidden="true" />
+      </p>
+    </div>
+  );
+}
+
+/** Phones: the streak and, once there are enough to mean something, the guesses. Wide screens show these in the side panel. */
+function Chips({ home, partnerName }: { home: HomeView; partnerName: string }) {
+  const guesses = home.guesses.mine;
+  const showGuesses = guesses.total >= MIN_GUESSES_SHOWN;
+  if (home.streak === 0 && !showGuesses) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 lg:hidden">
+      {home.streak > 0 ? (
+        <span className="chip bg-tint-butter text-foreground anim-pop">
+          <Flame className="size-3.5 text-accent fill-accent anim-beat" aria-hidden="true" />
+          <span>
+            <span className="num">{home.streak}</span> {home.streak === 1 ? 'day' : 'days'} in a row
+          </span>
+        </span>
+      ) : null}
+      {showGuesses ? (
+        <span className="chip bg-tint-lilac text-foreground anim-pop" style={{ animationDelay: '120ms' }}>
+          <Target className="size-3.5 text-them" aria-hidden="true" />
+          <span>
+            Guessed {partnerName} right <span className="num">{guesses.right}</span> of <span className="num">{guesses.total}</span>
+          </span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Wide screens: the two of you at a glance, beside today's question. */
+function UsSummary({ home, partnerName }: { home: HomeView; partnerName: string }) {
+  const rows: { icon: typeof Flame; label: string; value: string }[] = [
+    { icon: Flame, label: 'Days in a row', value: String(home.streak) },
+    { icon: MessageCircleHeart, label: 'Answered together', value: String(home.together) },
+    { icon: Target, label: `You guessed ${partnerName}`, value: `${home.guesses.mine.right} of ${home.guesses.mine.total}` },
+    { icon: Target, label: `${partnerName} guessed you`, value: `${home.guesses.theirs.right} of ${home.guesses.theirs.total}` },
+  ];
+  return (
+    <section className="panel divide-rows" aria-labelledby="us">
+      <div className="p-5 flex items-center gap-3">
+        <CouplePair you={home.me.name} them={partnerName} beating />
+        <h2 id="us" className="text-heading display truncate">
+          {home.me.name} <em>&amp;</em> {partnerName}
+        </h2>
+      </div>
+      <dl className="p-5 flex flex-col gap-3">
+        {rows.map(({ icon: Icon, label, value }) => (
+          <div key={label} className="flex items-center gap-3">
+            <Icon className="size-4 shrink-0 text-muted" aria-hidden="true" />
+            <dt className="flex-1 min-w-0 truncate text-secondary">{label}</dt>
+            <dd className="font-semibold num">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="p-5 flex flex-col gap-3">
+        <p className="text-caption text-muted">
+          Questions from <span className="font-semibold text-secondary">{home.pack.title}</span>.{' '}
+          <Link href="/us/packs" className="link">
+            Change
+          </Link>
+        </p>
+        <Link href="/us/this-or-that" className="btn btn-outline">
+          <ArrowLeftRight className="size-4" aria-hidden="true" /> Play This or that
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** Your answer sealed in an envelope, a tick by you and three dots by them. Before they join, the invite is the next step. */
+function Waiting({
+  myName,
+  partnerName,
+  hasPartner,
+  invite,
+  nudgeKey,
+}: {
+  myName: string;
+  partnerName: string;
+  hasPartner: boolean;
+  invite: string | null;
+  nudgeKey: string | null;
+}) {
   return (
     <div className="flex flex-col items-center text-center gap-4">
-      <SealedNote className="w-40" />
+      <SealedNote className="w-36" />
       <div className="flex flex-col gap-1">
-        <p className="text-heading display">Locked in. Waiting for {partnerName}.</p>
-        <p className="text-secondary">Their answer shows up here as soon as they have answered.</p>
+        <p className="text-heading display">{hasPartner ? `Locked in. Waiting for ${partnerName}.` : 'Locked in. Now send them the link.'}</p>
+        <p className="text-secondary">
+          {hasPartner
+            ? `You both see the answers the moment ${partnerName} answers.`
+            : 'Your answer opens once your partner joins and answers too.'}
+        </p>
       </div>
       <ul className="flex items-center gap-6" aria-label="Who has answered">
         <li className="flex items-center gap-2 text-caption font-semibold">
@@ -193,36 +296,53 @@ function Waiting({ myName, partnerName, hasPartner, nudgeKey }: { myName: string
           <span className="sr-only">{partnerName} has not answered yet</span>
         </li>
       </ul>
+      {invite ? (
+        <div className="w-full text-left lg:hidden">
+          <InviteLink code={invite} />
+        </div>
+      ) : null}
       {hasPartner ? <ShareLink path="/us" text={`Your turn on ${APP_NAME}: I answered today's question.`} label={`Nudge ${partnerName}`} /> : null}
       {hasPartner && nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} /> : null}
     </div>
   );
 }
 
-function NextUp({ home, busy, onOpen }: { home: HomeView; busy: boolean; onOpen: () => void }) {
+/** After a reveal: one next step, with sharing beside it. */
+function NextUp({ home, busy, onOpen, share }: { home: HomeView; busy: boolean; onOpen: () => void; share: ReactNode }) {
   switch (home.next.kind) {
     case 'open':
       return (
-        <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-5 flex flex-col gap-3">
           <p className="text-secondary">Your first day comes with a few extra questions.</p>
-          <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={onOpen}>
-            <Heart className="size-4" aria-hidden="true" /> Next question
-          </button>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
+            {share}
+            <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={onOpen}>
+              <Heart className="size-4" aria-hidden="true" /> Next question
+            </button>
+          </div>
         </div>
       );
     case 'tomorrow':
       return (
-        <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-5 flex flex-col gap-3">
           <p className="text-secondary">
-            Next question in <span className="num">{hoursFrom(home.next.inMs)}</span>.
+            Next question in <span className="num font-semibold text-foreground">{hoursFrom(home.next.inMs)}</span>. Can&apos;t wait?
           </p>
-          <Link href="/us/this-or-that" className="btn btn-outline btn-block">
-            Play This or that
-          </Link>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
+            {share}
+            <Link href="/us/this-or-that" className="btn btn-primary btn-block">
+              <ArrowLeftRight className="size-4" aria-hidden="true" /> Play This or that
+            </Link>
+          </div>
         </div>
       );
     case 'all_answered':
-      return <p className="p-5 text-secondary">That was the last one in every pack. New questions are on the way.</p>;
+      return (
+        <div className="p-5 flex flex-col gap-3">
+          <p className="text-secondary">That was the last one in every pack. New questions are on the way.</p>
+          {share}
+        </div>
+      );
     case 'waiting_on_answers':
       return null;
   }

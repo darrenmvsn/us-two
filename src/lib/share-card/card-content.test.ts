@@ -25,6 +25,7 @@ const pickRound: RoundView = {
   mine: { kind: 'pick', choice: 'Me', guess: 'Me', guessedRight: true },
   theirs: { kind: 'pick', choice: 'Sam', guess: 'Me', guessedRight: false },
   matched: false,
+  partnerIn: true,
 };
 
 const openRound: RoundView = {
@@ -35,6 +36,7 @@ const openRound: RoundView = {
   mine: { kind: 'open', text: 'Dancing   in the\nkitchen' },
   theirs: { kind: 'open', text: 'The one from the wedding' },
   matched: null,
+  partnerIn: true,
 };
 
 describe('clampCardText', () => {

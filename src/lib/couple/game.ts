@@ -93,13 +93,35 @@ export async function startCouple(db: Db, input: { name: string; timeZone: strin
   throw new Error('could not mint a unique invite code');
 }
 
-export type InviteInfo = { kind: 'open'; starterName: string } | { kind: 'taken' } | { kind: 'not_found' };
+export type InviteInfo =
+  | {
+      kind: 'open';
+      starterName: string;
+      /** The question waiting for the partner, and whether the starter has already answered it (never what). */
+      waiting: { prompt: string; starterAnswered: boolean } | null;
+    }
+  | { kind: 'taken' }
+  | { kind: 'not_found' };
 
 export async function inviteInfo(db: Db, inviteCode: string): Promise<InviteInfo> {
-  const couple = await db.couple.findUnique({ where: { inviteCode }, include: { players: true } });
+  // A public page reads this, so select only what it shows: never an answer, only how many there are.
+  const couple = await db.couple.findUnique({
+    where: { inviteCode },
+    select: {
+      players: { select: { name: true } },
+      rounds: { orderBy: { number: 'desc' }, take: 1, select: { questionId: true, _count: { select: { answers: true } } } },
+    },
+  });
   if (!couple) return { kind: 'not_found' };
   if (couple.players.length >= 2) return { kind: 'taken' };
-  return { kind: 'open', starterName: couple.players[0]?.name ?? '' };
+  // The latest round is the one the partner lands on when they join; before they join, any answer on it is the starter's.
+  const latest = couple.rounds[0];
+  const question = latest ? questionById(latest.questionId) : undefined;
+  return {
+    kind: 'open',
+    starterName: couple.players[0]?.name ?? '',
+    waiting: question ? { prompt: question.prompt, starterAnswered: latest!._count.answers > 0 } : null,
+  };
 }
 
 export type JoinResult =
@@ -142,6 +164,8 @@ export interface HomeView {
   /** What happens after the round on screen. */
   next: { kind: 'waiting_on_answers' } | { kind: 'tomorrow'; inMs: number } | { kind: 'open' } | { kind: 'all_answered' };
   streak: number;
+  /** Questions you have both answered. */
+  together: number;
   guesses: { mine: { right: number; total: number }; theirs: { right: number; total: number } };
 }
 
@@ -257,6 +281,7 @@ export async function loadHome(db: Db, ctx: PlayerContext, now: Date = new Date(
           ? { kind: 'all_answered' }
           : after,
     streak: currentStreak(revealDays(rounds, ctx.couple.timeZone), today),
+    together: rounds.filter((r) => r.answers.length >= 2).length,
     guesses: { mine: scores[seat], theirs: scores[seat === 0 ? 1 : 0] },
   };
 }

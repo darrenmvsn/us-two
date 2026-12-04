@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TINT_BG, packTheme } from '@/components/art/themes';
@@ -27,23 +28,24 @@ export default function TogetherPage() {
           .
         </p>
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="panel divide-rows overflow-hidden">
         {togetherPacks().map((pack) => {
           const theme = packTheme(pack.id);
           const Icon = theme.icon;
           return (
             <li key={pack.id}>
-              <Link href={`/together/${pack.id}`} className="option items-start gap-3">
+              <Link href={`/together/${pack.id}`} className="list-row">
                 <span className={`${TINT_BG[theme.tint]} size-11 rounded-full grid place-items-center shrink-0`} aria-hidden="true">
                   <Icon className="size-5" />
                 </span>
                 <span className="flex flex-col gap-0.5 flex-1 min-w-0">
                   <span className="flex w-full items-center justify-between gap-3">
                     <span>{pack.title}</span>
-                    <span className="text-caption text-muted font-normal num">{questionsIn(pack.id).length} cards</span>
+                    <span className="text-caption text-muted font-normal num whitespace-nowrap">{questionsIn(pack.id).length} cards</span>
                   </span>
                   <span className="text-body text-secondary font-normal">{pack.blurb}</span>
                 </span>
+                <ChevronRight className="size-5 shrink-0 mt-0.5 text-subtle" aria-hidden="true" />
               </Link>
             </li>
           );
