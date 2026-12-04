@@ -27,11 +27,14 @@ describe('buildRoundView', () => {
     expect(view.state).toBe('answer');
     expect(view.theirs).toBeNull();
     expect(JSON.stringify(view)).not.toContain('guessedRight":true');
+    // Only the fact that they answered, so the screen can say "Sam has answered".
+    expect(view.partnerIn).toBe(true);
   });
 
   it('keeps it hidden while you wait for them', () => {
     const view = buildRoundView(round, funnier, [alex], 0, names);
     expect(view.state).toBe('waiting');
+    expect(view.partnerIn).toBe(false);
     expect(view.mine).toEqual({ kind: 'pick', choice: 'Me', guess: 'Sam', guessedRight: null });
     expect(view.theirs).toBeNull();
   });

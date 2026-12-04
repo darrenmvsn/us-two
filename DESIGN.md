@@ -121,6 +121,7 @@ applies.
 | `.thumb-bar` | Wraps a form's main action so it stays pinned above the phone tab bar while the form is on screen |
 | `.input`, `.textarea` | Text fields, 16 px type |
 | `.option` | A choice: `role="radio"` + `aria-checked`, or a toggle with `aria-pressed` |
+| `.list-row` | A tappable row inside one `.panel.divide-rows` (packs, question lists): a list is one surface, never a stack of bordered boxes; `aria-checked` marks the chosen one |
 | `.chip`, `.chip-match` | Small labels: the streak, "Matched" |
 | `.link` | An inline text link, rose and bold |
 | `.eyebrow` | Small sentence-case label above a heading |

@@ -30,7 +30,12 @@ run('the daily question, end to end on Postgres', () => {
     expect(home.partner).toBeNull();
     expect(home.inviteCode).toMatch(/^[a-z2-9]{10}$/);
     expect(home.round).toMatchObject({ number: 1, state: 'answer' });
-    expect(await inviteInfo(db, home.inviteCode!)).toEqual({ kind: 'open', starterName: 'Alex' });
+    const prompt = home.round!.question.prompt;
+    expect(await inviteInfo(db, home.inviteCode!)).toEqual({ kind: 'open', starterName: 'Alex', waiting: { prompt, starterAnswered: false } });
+    // The invite says the starter has answered (never what), so the partner knows an answer is waiting.
+    const answer = home.round!.question.kind === 'pick' ? { kind: 'pick' as const, choice: 0, guess: 1 } : { kind: 'open' as const, text: 'Yes' };
+    await submitAnswer(db, alex, { ...answer, roundId: home.round!.id }, day1);
+    expect(await inviteInfo(db, home.inviteCode!)).toEqual({ kind: 'open', starterName: 'Alex', waiting: { prompt, starterAnswered: true } });
   });
 
   it('lets one person join a link, once', async () => {
@@ -64,6 +69,7 @@ run('the daily question, end to end on Postgres', () => {
     expect(past[0]!.view).toMatchObject({ state: 'revealed', matched: true, mine: { guessedRight: true }, theirs: { guessedRight: false } });
     expect(revealed.guesses).toEqual({ mine: { right: 1, total: 1 }, theirs: { right: 0, total: 1 } });
     expect(revealed.streak).toBe(1);
+    expect(revealed.together).toBe(1);
   });
 
   it('refuses a stale round, a bad option and the wrong kind', async () => {

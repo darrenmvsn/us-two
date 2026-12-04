@@ -34,6 +34,8 @@ export interface RoundView {
   theirs: AnswerView | null;
   /** Pick rounds once revealed: did you both pick the same? */
   matched: boolean | null;
+  /** Whether the partner has answered: the fact only, never the answer, so it is safe before a reveal. */
+  partnerIn: boolean;
 }
 
 export const PARTNER_PLACEHOLDER = 'Your partner';
@@ -81,6 +83,7 @@ export function buildRoundView(
     mine: mine ? answerView(question, mine, revealed ? theirs : undefined, viewerSeat, names) : null,
     theirs: revealed && theirs ? answerView(question, theirs, mine, viewerSeat, names) : null,
     matched: revealed && question.kind === 'pick' ? mine!.choice === theirs!.choice : null,
+    partnerIn: Boolean(theirs),
   };
 }
 

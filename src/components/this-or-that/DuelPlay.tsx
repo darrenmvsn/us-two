@@ -160,7 +160,7 @@ export function DuelPlay({
             <button
               key={label}
               type="button"
-              className={`tile ${TINT_BG[theme.tint]} min-h-[38dvh] sm:min-h-[240px] px-6 hyphens-auto text-heading display transition-[opacity,scale] ${flash === side ? 'anim-picked ring-4 ring-accent' : ''} ${leaning === side ? 'scale-105 ring-4 ring-accent' : ''} ${(flash !== null && flash !== side) || (leaning !== null && leaning !== side) ? 'opacity-50' : ''}`}
+              className={`tile ${TINT_BG[side === 0 ? theme.tint : theme.pair]} min-h-[48dvh] sm:min-h-[300px] px-6 hyphens-auto text-heading display transition-[opacity,scale] ${flash === side ? 'anim-picked ring-4 ring-accent' : ''} ${leaning === side ? 'scale-105 ring-4 ring-accent' : ''} ${(flash !== null && flash !== side) || (leaning !== null && leaning !== side) ? 'opacity-50' : ''}`}
               disabled={busy}
               onClick={() => pick(side)}
             >

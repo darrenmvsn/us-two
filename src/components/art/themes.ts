@@ -28,16 +28,21 @@ export interface Theme {
   tint: Tint;
 }
 
+/** A This or that set: its own tint for the left side and a second one for the right, so the two choices never look alike. */
+export interface SetTheme extends Theme {
+  pair: Tint;
+}
+
 const FALLBACK: Theme = { icon: MessageCircleHeart, tint: 'blush' };
 
 /** This or that sets: one picture and colour each. Unknown ids fall back, so a new set never breaks the page. */
-const SET_THEMES: Record<string, Theme> = {
-  'date-night': { icon: Wine, tint: 'blush' },
-  food: { icon: UtensilsCrossed, tint: 'peach' },
-  home: { icon: Armchair, tint: 'mint' },
-  travel: { icon: Plane, tint: 'sky' },
-  us: { icon: HeartHandshake, tint: 'lilac' },
-  weekend: { icon: Sun, tint: 'butter' },
+const SET_THEMES: Record<string, SetTheme> = {
+  'date-night': { icon: Wine, tint: 'blush', pair: 'lilac' },
+  food: { icon: UtensilsCrossed, tint: 'peach', pair: 'mint' },
+  home: { icon: Armchair, tint: 'mint', pair: 'butter' },
+  travel: { icon: Plane, tint: 'sky', pair: 'peach' },
+  us: { icon: HeartHandshake, tint: 'lilac', pair: 'blush' },
+  weekend: { icon: Sun, tint: 'butter', pair: 'sky' },
 };
 
 const PACK_THEMES: Record<string, Theme> = {
@@ -54,5 +59,5 @@ const PACK_THEMES: Record<string, Theme> = {
   siblings: { icon: House, tint: 'mint' },
 };
 
-export const setTheme = (id: string): Theme => SET_THEMES[id] ?? FALLBACK;
+export const setTheme = (id: string): SetTheme => SET_THEMES[id] ?? { ...FALLBACK, pair: 'lilac' };
 export const packTheme = (id: string): Theme => PACK_THEMES[id] ?? FALLBACK;
