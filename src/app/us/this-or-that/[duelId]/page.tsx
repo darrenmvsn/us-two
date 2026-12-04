@@ -14,5 +14,9 @@ export default async function DuelPage({ params }: PageProps<'/us/this-or-that/[
   const duel = await loadDuel(prisma, ctx, duelId);
   if (!duel) notFound();
   const partner = ctx.couple.players.find((p) => p.id !== ctx.player.id);
-  return <DuelPlay key={duel.id} initial={duel} myName={ctx.player.name} partnerName={partner?.name ?? 'your partner'} nudgeKey={nudgePublicKey()} />;
+  return (
+    <div className="max-w-[640px]">
+      <DuelPlay key={duel.id} initial={duel} myName={ctx.player.name} partnerName={partner?.name ?? 'your partner'} nudgeKey={nudgePublicKey()} />
+    </div>
+  );
 }

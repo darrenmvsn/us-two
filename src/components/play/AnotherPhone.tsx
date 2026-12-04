@@ -142,7 +142,7 @@ export function AnotherPhone({ phones, partnerName, firstPhone }: { phones: Phon
         </button>
         {partnerName ? (
           <button type="button" className="btn btn-outline" disabled={busy !== null} onClick={() => makeLink('partner')}>
-            {busy === 'partner' ? 'One moment…' : `Get ${partnerName} back in`}
+            {busy === 'partner' ? 'One moment…' : `Link a new phone for ${partnerName}`}
           </button>
         ) : null}
       </div>

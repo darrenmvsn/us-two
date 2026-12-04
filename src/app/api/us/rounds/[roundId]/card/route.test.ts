@@ -32,6 +32,7 @@ const revealed: RoundView = {
   mine: { kind: 'pick', choice: 'Me', guess: 'Me', guessedRight: true },
   theirs: { kind: 'pick', choice: 'Me', guess: 'Sam', guessedRight: false },
   matched: false,
+  partnerIn: true,
 };
 
 beforeEach(() => {

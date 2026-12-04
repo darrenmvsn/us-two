@@ -459,6 +459,40 @@ a,
   animation: pop var(--dur-pop) var(--ease-spring);
 }
 
+/*
+ * A tappable row inside one .panel.divide-rows: a list of packs, question
+ * lists or sets. Never a bordered box of its own, so a list is one surface;
+ * the panel takes `overflow-hidden` so a row's hover fill keeps its corners.
+ */
+.list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 16px;
+  color: var(--foreground);
+  text-align: left;
+  font-size: var(--text-lead);
+  font-weight: 500;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.list-row:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+.list-row:hover {
+  background: var(--surface-raised);
+}
+}
+
+.list-row[aria-checked="true"] {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
 /* A big tinted tile: a This or that side, a set to play. */
 .tile {
   -webkit-user-select: none;

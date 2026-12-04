@@ -11,7 +11,7 @@ export default async function PacksPage() {
   if (!ctx) redirect('/');
   const rows = COUPLE_PACKS.map((p) => ({ id: p.id, title: p.title, blurb: p.blurb, count: questionsIn(p.id).length }));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 max-w-[640px]">
       <div className="flex flex-col gap-1">
         <h1 className="text-display display">Question packs</h1>
         <p className="text-secondary">Choose where your daily question comes from. It changes from the next question, for both of you.</p>
