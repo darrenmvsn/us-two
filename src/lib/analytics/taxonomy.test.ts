@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { BROWSER_EVENTS } from './browser-events';
-import { ANALYTICS_EVENTS, eventPropertyNames } from './event-catalog';
+import { ANALYTICS_EVENTS, eventPropertySchemas } from './event-catalog';
 import { ANALYTICS_APP } from './public-config';
 
 /**
@@ -33,17 +34,42 @@ const taxonomy = JSON.parse(readFileSync(path.join(process.cwd(), 'analytics/tax
 const bySource = (source: TaxonomyEvent['source']) => taxonomy.events.filter((e) => e.source === source);
 const sorted = (names: Iterable<string>) => [...names].sort();
 
+/**
+ * A zod property schema in the taxonomy's notation: `string`, `number`,
+ * `boolean`, `a|b|c` for an enum, `|null` added when it may be null. A seat
+ * (`0 | 1`) is a `number`. Throws on a schema the notation cannot say, so a
+ * new kind of property fails here instead of passing unchecked.
+ */
+function taxonomyType(schema: z.ZodType): string {
+  if (schema instanceof z.ZodOptional) return taxonomyType(schema.unwrap() as z.ZodType);
+  if (schema instanceof z.ZodNullable) return `${taxonomyType(schema.unwrap() as z.ZodType)}|null`;
+  if (schema instanceof z.ZodString) return 'string';
+  if (schema instanceof z.ZodNumber) return 'number';
+  if (schema instanceof z.ZodBoolean) return 'boolean';
+  if (schema instanceof z.ZodEnum) return schema.options.join('|');
+  if (schema instanceof z.ZodUnion && schema.options.every((o) => o instanceof z.ZodLiteral && typeof o.value === 'number')) return 'number';
+  throw new Error(`no taxonomy notation for a ${schema.def.type} schema`);
+}
+
 describe('analytics taxonomy', () => {
   it('names this app and its production host', () => {
     expect(taxonomy.app).toBe(ANALYTICS_APP);
     expect(taxonomy.production_hosts).toEqual(['us-two-silk.vercel.app']);
   });
 
-  it('lists exactly the server catalog, with the same properties', () => {
+  it('lists exactly the server catalog, with the same properties and types', () => {
     expect(sorted(bySource('server').map((e) => e.name))).toEqual(sorted(ANALYTICS_EVENTS));
     for (const event of bySource('server')) {
-      expect(sorted(Object.keys(event.properties)), event.name).toEqual(sorted(eventPropertyNames(event.name as (typeof ANALYTICS_EVENTS)[number])));
+      const schemas = eventPropertySchemas(event.name as (typeof ANALYTICS_EVENTS)[number]);
+      const types = Object.fromEntries(Object.entries(schemas).map(([name, schema]) => [name, taxonomyType(schema)]));
+      expect(event.properties, event.name).toEqual(types);
     }
+  });
+
+  it('writes a nullable property with |null, as round_revealed.matched is for an open question', () => {
+    expect(taxonomyType(z.boolean().nullable())).toBe('boolean|null');
+    expect(taxonomyType(z.enum(['a', 'b']).optional())).toBe('a|b');
+    expect(() => taxonomyType(z.array(z.string()))).toThrow();
   });
 
   it('lists exactly the browser catalog, with the same properties and types', () => {

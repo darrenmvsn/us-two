@@ -104,7 +104,7 @@
       "name": "visit_attributed",
       "source": "server",
       "journey": "acquisition",
-      "description": "A public page was opened from a tagged link or another site. Once per visitor, page, source and UTC day.",
+      "description": "A public page was opened from a tagged link or another site. Once per visitor, page, source and UTC day. Sent as the player when the browser already plays, else personless.",
       "properties": {
         "landing": "home|together|together_pack|questions|question_list",
         "pack": "string",
@@ -159,7 +159,7 @@
       "properties": {
         "kind": "open|pick",
         "round_number": "number",
-        "matched": "boolean"
+        "matched": "boolean|null"
       },
       "max_silence_days": 7
     },

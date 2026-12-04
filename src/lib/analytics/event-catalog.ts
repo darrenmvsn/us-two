@@ -80,9 +80,9 @@ export type AnalyticsEventProperties<E extends AnalyticsEventName> = z.input<(ty
 
 export const ANALYTICS_EVENTS = Object.keys(EVENT_SCHEMAS) as AnalyticsEventName[];
 
-/** The properties one event may carry, by name (the taxonomy test holds them to `analytics/taxonomy.json`). */
-export function eventPropertyNames(event: AnalyticsEventName): string[] {
-  return Object.keys(EVENT_SCHEMAS[event].shape);
+/** The properties one event may carry, with their schemas (the taxonomy test holds them to `analytics/taxonomy.json`). */
+export function eventPropertySchemas(event: AnalyticsEventName): Readonly<Record<string, z.ZodType>> {
+  return EVENT_SCHEMAS[event].shape;
 }
 
 /** Every property name any event may carry (the union of the per-event sets). */

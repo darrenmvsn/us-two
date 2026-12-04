@@ -37,8 +37,9 @@ export default function PrivacyPage() {
         </p>
         <p>
           We use PostHog to see how the app is used, to make it better: pages opened, taps, errors, and recordings of
-          visits that show the screen with anything you type hidden. A random id in a cookie ties one phone&apos;s visits
-          together, and once you play, your visits are linked to your place in the game (never your name). When you
+          visits. A recording shows your screens as you played them, including answers once they are revealed to you
+          both, so it never shows an answer early. What you type into a box is hidden while you type it. A random id
+          in a cookie ties one phone&apos;s visits together, and once you play, your visits are linked to your place in the game (never your name). When you
           arrive from a search engine, an app or a tagged link, we count which one it was, and a cookie keeps just its
           name (like &ldquo;google&rdquo;) for 30 days so we know which ones bring couples.
         </p>

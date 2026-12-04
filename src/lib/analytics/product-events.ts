@@ -1,4 +1,5 @@
 import { captureIdentity, captureProductEvent } from './capture';
+import type { VisitActor } from './visits';
 import type { FirstTouch } from './first-touch';
 import type { LandingPage } from './landing-pages';
 import type { VisitSource } from './visit-source';
@@ -43,17 +44,23 @@ export function reportBrowserBecamePlayer(playerId: string, anonymousId: string,
   captureIdentity(playerId, anonymousId, factId);
 }
 
-/** A public page opened from a tagged link or another site: one fact per visitor, page, source and UTC day. */
+/**
+ * A public page opened from a tagged link or another site: one fact per
+ * visitor, page, source and UTC day. Sent as the player when the browser
+ * already plays, so it lands on their person; else personless.
+ */
 export function reportVisitAttributed(
-  visitor: string,
+  visitor: VisitActor,
   landing: { page: LandingPage; pack?: string; slug?: string },
   visit: VisitSource,
   now: Date = new Date(),
 ): void {
+  const id = 'player' in visitor ? visitor.player : visitor.visitor;
+  const fact = [id, utcDay(now), landing.page, landing.pack ?? '', landing.slug ?? '', visit.via, visit.source];
   captureProductEvent({
     event: 'visit_attributed',
-    actor: { visitor },
-    factId: [visitor, utcDay(now), landing.page, landing.pack ?? '', landing.slug ?? '', visit.via, visit.source, visit.medium ?? '', visit.campaign ?? '', visit.content ?? ''].join(':'),
+    actor: visitor,
+    factId: [...fact, visit.medium ?? '', visit.campaign ?? '', visit.content ?? ''].join(':'),
     properties: {
       landing: landing.page,
       ...(landing.pack ? { pack: landing.pack } : {}),

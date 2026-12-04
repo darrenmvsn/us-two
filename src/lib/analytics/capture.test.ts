@@ -41,7 +41,18 @@ describe('server events', () => {
     expect(envelope.properties).not.toHaveProperty('couple_id');
   });
 
-  it('calls anything but a Vercel production or preview deploy development', () => {
+  it('sends a visit from a browser that already plays as that player, person-processed, with no couple it does not know', () => {
+    const envelope = buildAnalyticsEnvelope(
+      { event: 'visit_attributed', actor: { player: 'cmabc123def456' }, factId: 'f', properties: { landing: 'home', via: 'referrer', utm_source: 'google' } },
+      NOW,
+    );
+    expect(envelope.distinct_id).toBe('cmabc123def456');
+    expect(envelope.properties).not.toHaveProperty('$process_person_profile');
+    expect(envelope.properties).not.toHaveProperty('couple_id');
+    expect(envelope.properties).not.toHaveProperty('$groups');
+  });
+
+  it('names anything but a Vercel production or preview deploy "development"', () => {
     expect(commonProperties({ VERCEL_ENV: 'preview' }).env).toBe('preview');
     expect(commonProperties({ NEXT_PUBLIC_VERCEL_ENV: 'production' }).env).toBe('production');
     expect(commonProperties({}).env).toBe('development');

@@ -32,11 +32,11 @@ import { ANALYTICS_APP, ANALYTICS_SCHEMA_VERSION, analyticsEnv } from './public-
 
 /**
  * Who the fact is about. A player is a PostHog person (the browser
- * identifies as the same id) and their couple a `couple` group; a visitor
- * not yet playing stays personless until the browser identifies, as
- * posthog-js's `identified_only` does.
+ * identifies as the same id) and their couple, when the fact knows it, a
+ * `couple` group; a visitor not yet playing stays personless until the
+ * browser identifies, as posthog-js's `identified_only` does.
  */
-export type AnalyticsActor = { player: string; couple: string } | { visitor: string };
+export type AnalyticsActor = { player: string; couple?: string } | { visitor: string };
 
 export interface ProductEvent<E extends AnalyticsEventName> {
   event: E;
@@ -66,7 +66,7 @@ export function commonProperties(env: Record<string, string | undefined> = proce
 
 function actorProperties(actor: AnalyticsActor): Record<string, unknown> {
   if ('visitor' in actor) return { $process_person_profile: false };
-  return { couple_id: actor.couple, $groups: { couple: actor.couple } };
+  return actor.couple ? { couple_id: actor.couple, $groups: { couple: actor.couple } } : {};
 }
 
 function distinctIdOf(actor: AnalyticsActor): string {
@@ -87,7 +87,7 @@ export function buildAnalyticsEnvelope<E extends AnalyticsEventName>(
 ): AnalyticsEnvelope {
   const properties = validateEventProperties(input.event, input.properties);
   const distinctId = distinctIdOf(input.actor);
-  if (!DISTINCT_ID.test(distinctId) || ('couple' in input.actor && !DISTINCT_ID.test(input.actor.couple))) {
+  if (!DISTINCT_ID.test(distinctId) || ('couple' in input.actor && input.actor.couple !== undefined && !DISTINCT_ID.test(input.actor.couple))) {
     throw new AnalyticsVocabularyError(`"${input.event}" refused: ids must be a player, couple or analytics id`);
   }
   if (!input.factId) {

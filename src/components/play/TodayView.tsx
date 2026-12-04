@@ -55,7 +55,8 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
     round_number: round?.number ?? 0,
   });
   useTrackOnce(round?.state === 'revealed' ? round.id : null, 'round_reveal_viewed', { kind: round?.question.kind ?? 'open', round_number: round?.number ?? 0 });
-  useTrackOnce(round ? null : 'none', 'dead_end_reached', { kind: 'out_of_questions' });
+  // The pack is used up: the server says so in `next`, whatever the last round shows.
+  useTrackOnce(home.next.kind === 'all_answered' ? home.pack.id : null, 'dead_end_reached', { kind: 'out_of_questions' });
 
   // Watch for the partner joining or answering; stop once there is nothing to wait for.
   usePoll(!home.partner || round?.state === 'waiting', POLL_MS, refresh);

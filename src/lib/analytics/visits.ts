@@ -21,6 +21,9 @@ export const visitSchema = z.strictObject({
 
 export type VisitInput = z.infer<typeof visitSchema>;
 
+/** Who visited: a browser that already plays (its player), or one that does not yet (an anonymous id or a daily hash). */
+export type VisitActor = { player: string } | { visitor: string };
+
 export type VisitResult = { kind: 'invalid'; message: string } | { kind: 'unattributed' } | { kind: 'attributed'; source: VisitSource };
 
 /** The landing as the event names it, or null when the page it names does not exist. */
@@ -45,7 +48,7 @@ function landingOf(input: VisitInput): { page: LandingPage; pack?: string; slug?
  * `ownHosts` are this site's hosts, whose links are a visitor moving between
  * our own pages, not arriving.
  */
-export function recordVisit(input: VisitInput, ctx: { visitor: string; ownHosts: readonly string[]; now?: Date }): VisitResult {
+export function recordVisit(input: VisitInput, ctx: { visitor: VisitActor; ownHosts: readonly string[]; now?: Date }): VisitResult {
   const landing = landingOf(input);
   if (!landing) return { kind: 'invalid', message: 'No such page.' };
   const source = visitSource({ search: input.search, referrer: input.referrer, ownHosts: ctx.ownHosts });

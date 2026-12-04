@@ -34,18 +34,33 @@ let client: PostHog | null = null;
 const waiting: ((posthog: PostHog) => void)[] = [];
 const MAX_WAITING = 50;
 
+/** Analytics must never break a page: a call that throws is dropped. */
+function run(call: (posthog: PostHog) => void, posthog: PostHog): void {
+  try {
+    call(posthog);
+  } catch {
+    // Nothing to tell the player; the SDK reports its own failures.
+  }
+}
+
 function withPostHog(call: (posthog: PostHog) => void): void {
   if (client) {
-    call(client);
+    run(call, client);
     return;
   }
   if (waiting.length < MAX_WAITING) waiting.push(call);
 }
 
+/** A cookie's value, or undefined when it is missing or not valid percent-encoding (then a fresh id is minted). */
 function readCookie(name: string): string | undefined {
   const prefix = `${name}=`;
   const found = document.cookie.split('; ').find((part) => part.startsWith(prefix));
-  return found ? decodeURIComponent(found.slice(prefix.length)) : undefined;
+  if (!found) return undefined;
+  try {
+    return decodeURIComponent(found.slice(prefix.length));
+  } catch {
+    return undefined;
+  }
 }
 
 function writeAnalyticsId(value: AnalyticsId): void {
@@ -90,7 +105,7 @@ export async function startAnalytics(): Promise<void> {
   registerSuperProperties(posthog);
   posthog.register_once(firstTouchOf(window.location, document.referrer));
   client = posthog;
-  for (const call of waiting.splice(0)) call(posthog);
+  for (const call of waiting.splice(0)) run(call, posthog);
 }
 
 /** On every browser event: which app and deploy sent it (analytics standard rule 2). Cleared by `reset()`, so set again after it. */

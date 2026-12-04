@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setAnalyticsTransportForTests, type AnalyticsEnvelope } from '@/lib/analytics';
 
 const startCouple = vi.fn();
 const setPlayerCookie = vi.fn();
@@ -10,18 +11,27 @@ vi.mock('@/lib/server/first-touch-cookie', () => ({ readFirstTouch: () => readFi
 
 const { POST } = await import('./route');
 
+const identified: AnalyticsEnvelope[] = [];
+setAnalyticsTransportForTests(async (envelope) => {
+  if (envelope.event === '$identify') identified.push(envelope);
+});
+afterAll(() => setAnalyticsTransportForTests(null));
+const ANON_COOKIE = 'us2_aid=a.0193c2d1-7b8a-7c3e-9f00-1234567890ab';
+
+
 let ip = 0;
-function post(body: unknown, contentType = 'application/json') {
+function post(body: unknown, contentType = 'application/json', cookie?: string) {
   ip += 1;
   return new Request('http://test/api/couples', {
     method: 'POST',
-    headers: { 'content-type': contentType, 'x-forwarded-for': `10.0.0.${ip}` },
+    headers: { 'content-type': contentType, 'x-forwarded-for': `10.0.0.${ip}`, ...(cookie ? { cookie } : {}) },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
 
 beforeEach(() => {
-  startCouple.mockReset().mockResolvedValue({ token: 't', coupleId: 'c' });
+  startCouple.mockReset().mockResolvedValue({ token: 't', coupleId: 'c', playerId: 'cmplayer0001' });
+  identified.length = 0;
   setPlayerCookie.mockReset();
   readFirstTouch.mockReset().mockResolvedValue(null);
 });
@@ -53,6 +63,13 @@ describe('POST /api/couples', () => {
     readFirstTouch.mockResolvedValue({ source: 'google', medium: 'organic' });
     await POST(post({ name: 'Alex', timeZone: 'UTC' }));
     expect(startCouple).toHaveBeenCalledWith({}, { name: 'Alex', timeZone: 'UTC', firstTouch: { source: 'google', medium: 'organic' } });
+  });
+
+  it('merges the browser\'s anonymous visits into the new player', async () => {
+    await POST(post({ name: 'Alex', timeZone: 'UTC' }, 'application/json', ANON_COOKIE));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(identified).toHaveLength(1);
+    expect(identified[0]).toMatchObject({ distinct_id: 'cmplayer0001', properties: { $anon_distinct_id: '0193c2d1-7b8a-7c3e-9f00-1234567890ab' } });
   });
 
   it('rate limits one address', async () => {

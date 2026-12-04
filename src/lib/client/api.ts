@@ -18,8 +18,16 @@ export function endpointOf(path: string): string {
     .slice(0, 80);
 }
 
+/** Refusals already reported this page load, by endpoint and code: a poll that keeps failing is one error, not one every few seconds. */
+const reportedRefusals = new Set<string>();
+
 function reportRefused(path: string, init: { method: string }, status: number, code: string): void {
-  track('error_shown', { kind: 'api_error', status, code: code.slice(0, 40), endpoint: `${init.method} ${endpointOf(path)}` });
+  const endpoint = `${init.method} ${endpointOf(path)}`;
+  const short = code.slice(0, 40);
+  const key = `${endpoint} ${short}`;
+  if (reportedRefusals.has(key)) return;
+  reportedRefusals.add(key);
+  track('error_shown', { kind: 'api_error', status, code: short, endpoint });
 }
 
 export async function callApi<T = null>(path: string, init: { method: string; body?: unknown } = { method: 'GET' }): Promise<ApiResult<T>> {

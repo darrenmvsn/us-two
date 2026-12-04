@@ -11,7 +11,7 @@ beforeEach(() => {
 });
 afterEach(() => setAnalyticsTransportForTests(null));
 
-const ctx = { visitor: 'v_0123456789abcdef0123456789abcdef', ownHosts: ['us-two-silk.vercel.app'], now: new Date('2026-12-03T10:00:00Z') };
+const ctx = { visitor: { visitor: 'v_0123456789abcdef0123456789abcdef' }, ownHosts: ['us-two-silk.vercel.app'], now: new Date('2026-12-03T10:00:00Z') };
 const visit = (input: Partial<VisitInput>): VisitInput => ({ landing: 'home', search: '', referrer: '', ...input });
 
 describe('recordVisit', () => {

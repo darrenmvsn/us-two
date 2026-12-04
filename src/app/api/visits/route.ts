@@ -27,8 +27,9 @@ export const POST = guardRoute(async function POST(request: Request) {
   if (!parsed.success) return errorResponse(400, 'invalid', firstIssue(parsed.error));
 
   const ownHosts = [new URL(request.url).hostname, new URL(siteUrl()).hostname];
-  // The browser's analytics id when it has one, so the visit joins its journey; else a daily anonymous hash.
-  const visitor = analyticsIdOf(request)?.id ?? visitorFromHeaders(request.headers);
+  // The browser's analytics id when it has one, so the visit joins its journey (as the player once it plays); else a daily anonymous hash.
+  const known = analyticsIdOf(request);
+  const visitor = known?.kind === 'player' ? { player: known.id } : { visitor: known?.id ?? visitorFromHeaders(request.headers) };
   const result = recordVisit(parsed.data, { visitor, ownHosts });
   switch (result.kind) {
     case 'invalid':
