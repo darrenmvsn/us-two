@@ -55,6 +55,19 @@ beforeEach(() => {
 });
 
 describe('browser analytics', () => {
+  it('marks a browser opened with ?internal=1 as ours, on this visit and later ones', async () => {
+    window.history.replaceState(null, '', '/?internal=1');
+    await started(`a.${ANON}`);
+    expect(fake.state.props.internal).toBe(true);
+
+    window.history.replaceState(null, '', '/');
+    await started(`a.${ANON}`, { internal: true });
+    expect(fake.state.props.internal).toBe(true);
+
+    await started(`a.${ANON}`);
+    expect(fake.state.props.internal).toBeUndefined();
+  });
+
   it('starts with the browser\'s own id, and mints a fresh one for a cookie it cannot read', async () => {
     await started(`a.${ANON}`);
     expect(fake.posthog.init.mock.calls[0]![1]).toMatchObject({ bootstrap: { distinctID: ANON, isIdentifiedID: false } });

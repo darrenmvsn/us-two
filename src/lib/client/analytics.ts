@@ -102,12 +102,17 @@ export async function startAnalytics(): Promise<void> {
     disable_product_tours: true,
     disable_conversations: true,
   });
+  // `?internal=1` marks this browser as ours (QA, agents), kept for its later visits and left out of the dashboards.
+  internal = new URLSearchParams(window.location.search).get('internal') === '1' || posthog.get_property('internal') === true;
   registerSuperProperties(posthog);
   posthog.register_once(firstTouchOf(window.location, document.referrer));
   firstTouch = storedFirstTouch(posthog);
   client = posthog;
   for (const call of waiting.splice(0)) run(call, posthog);
 }
+
+/** This browser is ours (`?internal=1`, once): every event carries `internal: true`. */
+let internal = false;
 
 /** The first touch as registered at start (the stored one from an earlier visit wins), kept so a `reset()` cannot lose it. */
 let firstTouch: Partial<FirstTouchProperties> = {};
@@ -131,6 +136,7 @@ function resetKeepingBase(posthog: PostHog): void {
 /** On every browser event: which app and deploy sent it (analytics standard rule 2). Cleared by `reset()`, so set again after it. */
 function registerSuperProperties(posthog: PostHog): void {
   posthog.register({ app: ANALYTICS_APP, env: analyticsEnv(process.env.NEXT_PUBLIC_VERCEL_ENV), schema_version: ANALYTICS_SCHEMA_VERSION });
+  if (internal) posthog.register({ internal: true });
 }
 
 /** Report one journey step only the browser sees. Never throws. */
