@@ -104,8 +104,28 @@ export async function startAnalytics(): Promise<void> {
   });
   registerSuperProperties(posthog);
   posthog.register_once(firstTouchOf(window.location, document.referrer));
+  firstTouch = storedFirstTouch(posthog);
   client = posthog;
   for (const call of waiting.splice(0)) run(call, posthog);
+}
+
+/** The first touch as registered at start (the stored one from an earlier visit wins), kept so a `reset()` cannot lose it. */
+let firstTouch: Partial<FirstTouchProperties> = {};
+
+function storedFirstTouch(posthog: PostHog): Partial<FirstTouchProperties> {
+  const stored: Partial<FirstTouchProperties> = {};
+  for (const key of FIRST_TOUCH_KEYS) {
+    const value = posthog.get_property(key) as string | undefined;
+    if (value) stored[key] = value;
+  }
+  return stored;
+}
+
+/** posthog-js's `reset()` clears every registered property: start afresh, then put back app, env, schema version and first touch. */
+function resetKeepingBase(posthog: PostHog): void {
+  posthog.reset();
+  registerSuperProperties(posthog);
+  posthog.register_once(firstTouch);
 }
 
 /** On every browser event: which app and deploy sent it (analytics standard rule 2). Cleared by `reset()`, so set again after it. */
@@ -130,16 +150,7 @@ export function trackException(error: unknown): void {
  */
 export function identifyPlayer(player: { playerId: string; coupleId: string; seat: 0 | 1; hasPartner: boolean }): void {
   withPostHog((posthog) => {
-    const firstTouch: Partial<FirstTouchProperties> = {};
-    for (const key of FIRST_TOUCH_KEYS) {
-      const value = posthog.get_property(key) as string | undefined;
-      if (value) firstTouch[key] = value;
-    }
-    if (posthog.get_distinct_id() !== player.playerId && posthog.get_property('$user_state') === 'identified') {
-      posthog.reset();
-      registerSuperProperties(posthog);
-      posthog.register_once(firstTouch);
-    }
+    if (posthog.get_distinct_id() !== player.playerId && posthog.get_property('$user_state') === 'identified') resetKeepingBase(posthog);
     if (posthog.get_distinct_id() !== player.playerId) posthog.identify(player.playerId, { seat: player.seat, has_partner: player.hasPartner }, firstTouch);
     else posthog.setPersonProperties({ seat: player.seat, has_partner: player.hasPartner }, firstTouch);
     posthog.group('couple', player.coupleId);
@@ -150,9 +161,8 @@ export function identifyPlayer(player: { playerId: string; coupleId: string; sea
 /** This browser no longer plays (the game was ended): forget the player, keep counting the visitor. */
 export function forgetPlayer(): void {
   withPostHog((posthog) => {
-    posthog.reset();
+    resetKeepingBase(posthog);
     writeAnalyticsId({ kind: 'anonymous', id: posthog.get_distinct_id() });
-    registerSuperProperties(posthog);
   });
 }
 

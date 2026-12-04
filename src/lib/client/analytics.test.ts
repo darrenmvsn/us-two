@@ -37,8 +37,9 @@ vi.mock('posthog-js', () => ({ posthog: fake.posthog }));
 const ANON = '0193c2d1-7b8a-7c3e-9f00-1234567890ab';
 const cookieValue = () => document.cookie.split('; ').find((part) => part.startsWith('us2_aid='))?.slice('us2_aid='.length);
 
-/** A fresh copy of the module (it keeps the loaded client), started with `cookie` already in the browser. */
-async function started(cookie?: string) {
+/** A fresh copy of the module (it keeps the loaded client), started with `cookie` and posthog's `stored` properties already in the browser. */
+async function started(cookie?: string, stored: Record<string, unknown> = {}) {
+  fake.state.props = { ...stored };
   document.cookie = 'us2_aid=; Path=/; Max-Age=0';
   if (cookie) document.cookie = `us2_aid=${cookie}; Path=/`;
   vi.resetModules();
@@ -75,8 +76,7 @@ describe('browser analytics', () => {
   });
 
   it('identifies an anonymous browser as its player, with first touch, and remembers it in the cookie', async () => {
-    const { identifyPlayer } = await started(`a.${ANON}`);
-    fake.state.props.first_utm_source = 'tiktok';
+    const { identifyPlayer } = await started(`a.${ANON}`, { first_utm_source: 'tiktok' });
     identifyPlayer({ playerId: 'cmplayer0001', coupleId: 'cmcouple0001', seat: 0, hasPartner: false });
     expect(fake.posthog.reset).not.toHaveBeenCalled();
     expect(fake.posthog.identify).toHaveBeenCalledWith('cmplayer0001', { seat: 0, has_partner: false }, expect.objectContaining({ first_utm_source: 'tiktok' }));
@@ -92,20 +92,26 @@ describe('browser analytics', () => {
   });
 
   it('starts afresh when a browser that was another player plays again, keeping its first touch and super properties', async () => {
-    const { identifyPlayer } = await started('p.cmplayer0001');
-    fake.state.props.first_referring_domain = 'www.google.com';
+    const { identifyPlayer } = await started('p.cmplayer0001', { first_referring_domain: 'www.google.com' });
     identifyPlayer({ playerId: 'cmplayer0009', coupleId: 'cmcouple0009', seat: 1, hasPartner: true });
     expect(fake.posthog.reset).toHaveBeenCalledTimes(1);
-    expect(fake.state.props).toMatchObject({ app: 'us_two', first_referring_domain: 'www.google.com' });
+    expect(fake.state.props).toMatchObject({ app: 'us_two', env: 'development', schema_version: expect.any(Number), first_referring_domain: 'www.google.com', first_landing_path: '/' });
     expect(fake.posthog.identify).toHaveBeenCalledWith('cmplayer0009', { seat: 1, has_partner: true }, expect.objectContaining({ first_referring_domain: 'www.google.com' }));
     expect(cookieValue()).toBe('p.cmplayer0009');
   });
 
   it('forgets the player after the game ends, counting the browser anonymously again', async () => {
-    const { forgetPlayer } = await started('p.cmplayer0001');
+    const { forgetPlayer } = await started('p.cmplayer0001', { first_utm_source: 'tiktok' });
     forgetPlayer();
+    // The mock's reset() empties every property, as posthog-js's persistence.clear() does.
     expect(fake.posthog.reset).toHaveBeenCalledTimes(1);
     expect(cookieValue()).toBe(`a.${fake.state.distinctId}`);
-    expect(fake.state.props).toMatchObject({ app: 'us_two', schema_version: expect.any(Number) });
+    expect(fake.state.props).toMatchObject({
+      app: 'us_two',
+      env: 'development',
+      schema_version: expect.any(Number),
+      first_utm_source: 'tiktok',
+      first_landing_path: '/',
+    });
   });
 });
