@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/prisma';
-import type { PlayerContext } from '@/lib/couple/game';
+import { actorOf, type PlayerContext } from '@/lib/couple/game';
 import { reportNudgesTurnedOn } from '@/lib/analytics/product-events';
 import type { NudgeSubscriptionInput } from '@/lib/couple/inputs';
 
@@ -12,7 +12,7 @@ export async function turnOnNudges(db: Db, ctx: PlayerContext, input: NudgeSubsc
   const data = { playerId: ctx.player.id, p256dh: input.keys.p256dh, auth: input.keys.auth, tokenHash: ctx.tokenHash };
   const existing = await db.nudgeSubscription.findUnique({ where: { endpoint: input.endpoint }, select: { playerId: true } });
   const saved = await db.nudgeSubscription.upsert({ where: { endpoint: input.endpoint }, create: { endpoint: input.endpoint, ...data }, update: data });
-  if (existing?.playerId !== ctx.player.id) reportNudgesTurnedOn(saved.id, ctx.player.id);
+  if (existing?.playerId !== ctx.player.id) reportNudgesTurnedOn(saved.id, actorOf(ctx));
 }
 
 /** Only this player's own subscriptions can be removed. */

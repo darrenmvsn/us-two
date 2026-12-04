@@ -1,4 +1,4 @@
-import { captureProductEvent } from './capture';
+import { captureIdentity, captureProductEvent } from './capture';
 import type { FirstTouch } from './first-touch';
 import type { LandingPage } from './landing-pages';
 import type { VisitSource } from './visit-source';
@@ -7,21 +7,40 @@ import { utcDay } from './visitor-id';
 /**
  * The facts Us Two reports, one function each, so call sites pass domain
  * values and never build properties by hand. Fact ids name the row the fact
- * is about, so reporting it twice sends the same uuid.
+ * is about, so reporting it twice sends the same uuid. Every fact a player
+ * causes is sent as that player (the person the browser identifies as), in
+ * their couple's group.
  */
 
 type Seat = 0 | 1;
 type Kind = 'open' | 'pick';
 
-export function reportCoupleStarted(coupleId: string, playerId: string, firstTouch: FirstTouch | null = null): void {
+/** The player who caused a fact, and their couple. */
+export interface Actor {
+  playerId: string;
+  coupleId: string;
+}
+
+const as = ({ playerId, coupleId }: Actor) => ({ player: playerId, couple: coupleId });
+
+export function reportCoupleStarted(actor: Actor, firstTouch: FirstTouch | null = null): void {
   captureProductEvent({
     event: 'couple_started',
-    distinctId: playerId,
-    factId: coupleId,
+    actor: as(actor),
+    factId: actor.coupleId,
     properties: firstTouch
       ? { first_touch_source: firstTouch.source, ...(firstTouch.medium ? { first_touch_medium: firstTouch.medium } : {}) }
       : {},
   });
+}
+
+/**
+ * A browser that was browsing anonymously now plays as `playerId`: merge its
+ * earlier visits into the player. `factId`: the couple, player or link row
+ * that made it so.
+ */
+export function reportBrowserBecamePlayer(playerId: string, anonymousId: string, factId: string): void {
+  captureIdentity(playerId, anonymousId, factId);
 }
 
 /** A public page opened from a tagged link or another site: one fact per visitor, page, source and UTC day. */
@@ -33,7 +52,7 @@ export function reportVisitAttributed(
 ): void {
   captureProductEvent({
     event: 'visit_attributed',
-    distinctId: visitor,
+    actor: { visitor },
     factId: [visitor, utcDay(now), landing.page, landing.pack ?? '', landing.slug ?? '', visit.via, visit.source, visit.medium ?? '', visit.campaign ?? '', visit.content ?? ''].join(':'),
     properties: {
       landing: landing.page,
@@ -48,57 +67,68 @@ export function reportVisitAttributed(
   });
 }
 
-export function reportPartnerJoined(coupleId: string, playerId: string, hoursToJoin: number): void {
+export function reportPartnerJoined(actor: Actor, hoursToJoin: number): void {
   captureProductEvent({
     event: 'partner_joined',
-    distinctId: playerId,
-    factId: coupleId,
+    actor: as(actor),
+    factId: actor.coupleId,
     properties: { hours_to_join: Math.max(0, Math.floor(hoursToJoin)) },
   });
 }
 
-export function reportQuestionAnswered(
-  answerId: string,
-  playerId: string,
-  fact: { seat: Seat; kind: Kind; pack: string; roundNumber: number },
-): void {
+export function reportQuestionAnswered(answerId: string, actor: Actor, fact: { seat: Seat; kind: Kind; pack: string; roundNumber: number }): void {
   captureProductEvent({
     event: 'question_answered',
-    distinctId: playerId,
+    actor: as(actor),
     factId: answerId,
     properties: { seat: fact.seat, kind: fact.kind, pack: fact.pack, round_number: fact.roundNumber },
   });
 }
 
-export function reportRoundRevealed(coupleId: string, roundId: string, fact: { kind: Kind; roundNumber: number; matched: boolean | null }): void {
+/** Sent as the player whose answer completed the round. */
+export function reportRoundRevealed(roundId: string, actor: Actor, fact: { kind: Kind; roundNumber: number; matched: boolean | null }): void {
   captureProductEvent({
     event: 'round_revealed',
-    distinctId: coupleId,
+    actor: as(actor),
     factId: roundId,
     properties: { kind: fact.kind, round_number: fact.roundNumber, matched: fact.matched },
   });
 }
 
-export function reportPackChosen(coupleId: string, pack: string, at: Date = new Date()): void {
-  captureProductEvent({ event: 'pack_chosen', distinctId: coupleId, factId: `${coupleId}:${pack}:${at.toISOString()}`, properties: { pack } });
+export function reportPackChosen(actor: Actor, pack: string, at: Date = new Date()): void {
+  captureProductEvent({ event: 'pack_chosen', actor: as(actor), factId: `${actor.coupleId}:${pack}:${at.toISOString()}`, properties: { pack } });
 }
 
-export function reportThisOrThatPlayed(picksId: string, playerId: string, seat: Seat, set: string): void {
-  captureProductEvent({ event: 'this_or_that_played', distinctId: playerId, factId: picksId, properties: { seat, set } });
+export function reportThisOrThatStarted(duelId: string, actor: Actor, set: string): void {
+  captureProductEvent({ event: 'this_or_that_started', actor: as(actor), factId: duelId, properties: { set } });
 }
 
-export function reportThisOrThatRevealed(coupleId: string, duelId: string, set: string, matched: number): void {
-  captureProductEvent({ event: 'this_or_that_revealed', distinctId: coupleId, factId: duelId, properties: { set, matched } });
+export function reportThisOrThatPlayed(picksId: string, actor: Actor, seat: Seat, set: string): void {
+  captureProductEvent({ event: 'this_or_that_played', actor: as(actor), factId: picksId, properties: { seat, set } });
 }
 
-export function reportCoupleEnded(coupleId: string, roundsRevealed: number): void {
-  captureProductEvent({ event: 'couple_ended', distinctId: coupleId, factId: coupleId, properties: { rounds_revealed: roundsRevealed } });
+/** Sent as the player whose picks completed the set. */
+export function reportThisOrThatRevealed(duelId: string, actor: Actor, set: string, matched: number): void {
+  captureProductEvent({ event: 'this_or_that_revealed', actor: as(actor), factId: duelId, properties: { set, matched } });
 }
 
-export function reportPhoneLinked(linkId: string, playerId: string, addedBy: 'self' | 'partner'): void {
-  captureProductEvent({ event: 'phone_linked', distinctId: playerId, factId: linkId, properties: { added_by: addedBy } });
+export function reportCoupleEnded(actor: Actor, roundsRevealed: number): void {
+  captureProductEvent({ event: 'couple_ended', actor: as(actor), factId: actor.coupleId, properties: { rounds_revealed: roundsRevealed } });
 }
 
-export function reportNudgesTurnedOn(subscriptionId: string, playerId: string): void {
-  captureProductEvent({ event: 'nudges_turned_on', distinctId: playerId, factId: subscriptionId, properties: {} });
+export function reportPhoneLinkMade(linkId: string, actor: Actor, linkFor: 'me' | 'partner'): void {
+  captureProductEvent({ event: 'phone_link_made', actor: as(actor), factId: linkId, properties: { for: linkFor } });
+}
+
+export function reportOtherPhonesSignedOut(actor: Actor, at: Date = new Date()): void {
+  captureProductEvent({ event: 'other_phones_signed_out', actor: as(actor), factId: `${actor.playerId}:${at.toISOString()}`, properties: {} });
+}
+
+/** Sent as the player who now has the new phone. */
+export function reportPhoneLinked(linkId: string, actor: Actor, addedBy: 'self' | 'partner'): void {
+  captureProductEvent({ event: 'phone_linked', actor: as(actor), factId: linkId, properties: { added_by: addedBy } });
+}
+
+export function reportNudgesTurnedOn(subscriptionId: string, actor: Actor): void {
+  captureProductEvent({ event: 'nudges_turned_on', actor: as(actor), factId: subscriptionId, properties: {} });
 }

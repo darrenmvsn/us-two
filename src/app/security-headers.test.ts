@@ -32,4 +32,14 @@ describe('security headers', () => {
   it('names no framework in its answers', () => {
     expect(nextConfig.poweredByHeader).toBe(false);
   });
+
+  it('sends posthog-js through our own origin, so the CSP stays self', async () => {
+    const rewrites = (await nextConfig.rewrites?.()) as { source: string; destination: string }[];
+    expect(rewrites.map((r) => [r.source, r.destination])).toEqual([
+      ['/ingest/static/:path*', 'https://us-assets.i.posthog.com/static/:path*'],
+      ['/ingest/array/:path*', 'https://us-assets.i.posthog.com/array/:path*'],
+      ['/ingest/:path*', 'https://us.i.posthog.com/:path*'],
+    ]);
+    expect(nextConfig.skipTrailingSlashRedirect).toBe(true);
+  });
 });

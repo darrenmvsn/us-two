@@ -42,7 +42,7 @@ export default async function SettingsPage() {
           ) : (
             <>
               <p className="text-secondary">Nobody has joined yet.</p>
-              <ShareLink path={`/join/${ctx.couple.inviteCode}`} text={`Play ${APP_NAME} with me: one question a day for the two of us.`} label="Send invite" primary />
+              <ShareLink path={`/join/${ctx.couple.inviteCode}`} text={`Play ${APP_NAME} with me: one question a day for the two of us.`} label="Send invite" link="invite" primary />
             </>
           )}
         </div>

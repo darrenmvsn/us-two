@@ -2,6 +2,7 @@
 
 import { Check, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { track } from '@/lib/client/analytics';
 
 type Status = 'idle' | 'saved' | 'failed';
 
@@ -11,7 +12,7 @@ type Status = 'idle' | 'saved' | 'failed';
  * from a tap, not after waiting on the network. Where a phone cannot share
  * files (most laptops), the picture is downloaded instead.
  */
-export function ShareCard({ src, fileName, label, primary = false }: { src: string; fileName: string; label: string; primary?: boolean }) {
+export function ShareCard({ src, fileName, label, card, primary = false }: { src: string; fileName: string; label: string; card: 'round' | 'this_or_that'; primary?: boolean }) {
   const file = useRef<Promise<File | null> | null>(null);
   const [status, setStatus] = useState<Status>('idle');
 
@@ -21,22 +22,25 @@ export function ShareCard({ src, fileName, label, primary = false }: { src: stri
 
   async function share() {
     setStatus('idle');
-    const card = await (file.current ??= fetchCard(src, fileName));
-    if (!card) {
+    const picture = await (file.current ??= fetchCard(src, fileName));
+    if (!picture) {
       file.current = null;
+      track('error_shown', { kind: 'card_failed' });
       setStatus('failed');
       return;
     }
-    if (navigator.canShare?.({ files: [card] })) {
+    if (navigator.canShare?.({ files: [picture] })) {
       try {
-        await navigator.share({ files: [card] });
+        await navigator.share({ files: [picture] });
+        track('card_shared', { card, method: 'share_sheet' });
         return;
       } catch (error) {
         // Closing the sheet is a choice, not an error.
         if (error instanceof DOMException && error.name === 'AbortError') return;
       }
     }
-    download(card);
+    download(picture);
+    track('card_shared', { card, method: 'download' });
     setStatus('saved');
   }
 

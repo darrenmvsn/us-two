@@ -9,8 +9,10 @@ import { HeartBurst } from '@/components/art/HeartBurst';
 import { InviteArt } from '@/components/art/InviteArt';
 import { SealedNote } from '@/components/art/SealedNote';
 import type { HomeView } from '@/lib/couple/game';
+import { track } from '@/lib/client/analytics';
 import { callApi } from '@/lib/client/api';
 import { usePoll } from '@/lib/client/use-poll';
+import { useTrackOnce } from '@/lib/client/use-track';
 import { APP_NAME } from '@/lib/brand';
 import { NudgeOffer } from './NudgeToggle';
 import { OpenForm } from './OpenForm';
@@ -47,10 +49,19 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
     setHome(result.data);
   }
 
+  useTrackOnce(round?.state === 'answer' ? round.id : null, 'question_viewed', {
+    kind: round?.question.kind ?? 'open',
+    pack: home.pack.id,
+    round_number: round?.number ?? 0,
+  });
+  useTrackOnce(round?.state === 'revealed' ? round.id : null, 'round_reveal_viewed', { kind: round?.question.kind ?? 'open', round_number: round?.number ?? 0 });
+  useTrackOnce(round ? null : 'none', 'dead_end_reached', { kind: 'out_of_questions' });
+
   // Watch for the partner joining or answering; stop once there is nothing to wait for.
   usePoll(!home.partner || round?.state === 'waiting', POLL_MS, refresh);
 
   async function openNext() {
+    if (round) track('next_question_clicked', { round_number: round.number });
     setBusy(true);
     setError(null);
     const result = await callApi('/api/us/rounds', { method: 'POST' });
@@ -106,6 +117,7 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
             path={`/join/${home.inviteCode}`}
             text={`Play ${APP_NAME} with me: one question a day for the two of us.`}
             label="Send invite"
+            link="invite"
             primary={round?.state !== 'answer'}
           />
           </div>
@@ -146,7 +158,7 @@ export function TodayView({ initial, nudgeKey }: { initial: HomeView; nudgeKey: 
                 <Reveal round={round} myName={home.me.name} partnerName={partnerName} animate />
                 {round.matched ? <HeartBurst onceKey={round.id} /> : null}
                 <div className="pt-5 flex justify-center">
-                  <ShareCard src={`/api/us/rounds/${round.id}/card`} fileName={`us-two-question-${round.number}.png`} label="Share this one" />
+                  <ShareCard src={`/api/us/rounds/${round.id}/card`} fileName={`us-two-question-${round.number}.png`} label="Share this one" card="round" />
                 </div>
               </>
             )}
@@ -193,8 +205,8 @@ function Waiting({ myName, partnerName, hasPartner, nudgeKey }: { myName: string
           <span className="sr-only">{partnerName} has not answered yet</span>
         </li>
       </ul>
-      {hasPartner ? <ShareLink path="/us" text={`Your turn on ${APP_NAME}: I answered today's question.`} label={`Nudge ${partnerName}`} /> : null}
-      {hasPartner && nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} /> : null}
+      {hasPartner ? <ShareLink path="/us" text={`Your turn on ${APP_NAME}: I answered today's question.`} label={`Nudge ${partnerName}`} link="nudge" /> : null}
+      {hasPartner && nudgeKey ? <NudgeOffer publicKey={nudgeKey} partnerName={partnerName} placement="today" /> : null}
     </div>
   );
 }

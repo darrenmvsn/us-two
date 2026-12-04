@@ -7,6 +7,7 @@ import { TINT_BG, type Tint } from '@/components/art/tints';
 import { tap } from '@/lib/client/haptics';
 import { useSwipe } from '@/lib/client/use-swipe';
 import { useTogetherPlace } from '@/lib/client/together-place';
+import { useTrackOnce } from '@/lib/client/use-track';
 import type { TogetherCard } from '@/lib/together/deck';
 import { resumeIndex } from '@/lib/together/place';
 
@@ -42,6 +43,9 @@ export function TogetherDeck({
   );
 
   const done = index >= total;
+  // Only once the saved place is read, so a returning phone is not counted on card 1 first.
+  useTrackOnce(restored && !done ? `${packId}:${index}` : null, 'together_card_viewed', { pack: packId, card_number: index + 1, total });
+  useTrackOnce(restored && done ? packId : null, 'together_pack_finished', { pack: packId, total });
   // Swiping the card left (towards side 0) brings the next one, right goes back.
   const swipe = useSwipe((side) => go(side === 0 ? index + 1 : index - 1), !done);
 

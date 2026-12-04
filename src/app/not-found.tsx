@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TrackView } from '@/components/analytics/TrackView';
 import { Wordmark } from '@/components/Wordmark';
 
 export default function NotFound() {
@@ -16,6 +17,7 @@ export default function NotFound() {
           Go to the start
         </Link>
       </main>
+      <TrackView id="not_found" event="dead_end_reached" properties={{ kind: 'not_found' }} />
     </>
   );
 }

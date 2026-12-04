@@ -15,6 +15,8 @@ its own licence:
 | Inter typeface (The Inter Project Authors), via @fontsource/inter, on share cards only (`assets/fonts`) | SIL OFL 1.1 |
 | web-push (nudges) | MPL-2.0, used unmodified |
 | uqr (QR codes for linking a phone), Copyright (c) 2023 Anthony Fu, Copyright (c) Project Nayuki | MIT |
+| posthog-js (product analytics in the browser), Copyright 2020 Posthog / Hiberly, Inc., Copyright 2015 Mixpanel, Inc. | Apache-2.0 |
+| isbot (keeps crawlers out of visit counts), by Omri Lotan | Unlicense (public domain) |
 
 Every illustration in `src/components/art/` was drawn for Us Two. Every
 question, This or that set and line of copy was written for Us Two;

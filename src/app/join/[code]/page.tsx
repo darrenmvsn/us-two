@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { TrackView } from '@/components/analytics/TrackView';
 import { NameForm } from '@/components/landing/NameForm';
 import { CouplePair } from '@/components/art/Avatar';
 import { HeroArt } from '@/components/art/HeroArt';
@@ -72,6 +73,10 @@ export default async function JoinPage({ params }: PageProps<'/join/[code]'>) {
         <HeroArt you={info.kind === 'open' ? info.starterName : 'Alex'} them="You" />
       </main>
       <SiteFooter />
+      <TrackView id={code} event="invite_opened" properties={{ state: info.kind, in_game: Boolean(me) }} />
+      {info.kind === 'open' && !me ? null : (
+        <TrackView id={code} event="dead_end_reached" properties={{ kind: info.kind === 'open' ? 'invite_in_other_game' : info.kind === 'taken' ? 'invite_taken' : 'invite_not_found' }} />
+      )}
     </>
   );
 }

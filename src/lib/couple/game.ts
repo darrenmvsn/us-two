@@ -9,6 +9,7 @@ import {
   reportPartnerJoined,
   reportQuestionAnswered,
   reportRoundRevealed,
+  type Actor,
 } from '@/lib/analytics/product-events';
 import { partnerAnswered, partnerJoined, roundRevealed } from '@/lib/nudges/messages';
 import { nudgePlayer } from '@/lib/nudges/send';
@@ -33,6 +34,11 @@ export interface PlayerContext {
   couple: Couple & { players: Player[] };
   /** Hash of the token this phone presented: which of the player's phones is asking. */
   tokenHash: string;
+}
+
+/** The player a request acts as, as analytics names them. */
+export function actorOf(ctx: PlayerContext): Actor {
+  return { playerId: ctx.player.id, coupleId: ctx.couple.id };
 }
 
 /**
@@ -83,8 +89,9 @@ export async function startCouple(db: Db, input: { name: string; timeZone: strin
         },
         include: { players: true },
       });
-      reportCoupleStarted(couple.id, couple.players[0]!.id, input.firstTouch ?? null);
-      return { token, coupleId: couple.id };
+      const playerId = couple.players[0]!.id;
+      reportCoupleStarted({ playerId, coupleId: couple.id }, input.firstTouch ?? null);
+      return { token, coupleId: couple.id, playerId };
     } catch (error) {
       // An invite code collision (31^10 codes) is retried with a new code.
       if (!isUniqueViolation(error)) throw error;
@@ -103,7 +110,7 @@ export async function inviteInfo(db: Db, inviteCode: string): Promise<InviteInfo
 }
 
 export type JoinResult =
-  | { kind: 'joined'; token: string }
+  | { kind: 'joined'; token: string; playerId: string }
   | { kind: 'not_found' }
   | { kind: 'taken' }
   | { kind: 'own_invite' };
@@ -120,9 +127,9 @@ export async function joinCouple(
   const { token, tokenHash } = newPlayerToken();
   try {
     const player = await db.player.create({ data: { coupleId: couple.id, seat: 1, name: input.name, tokenHash, createdAt: now } });
-    reportPartnerJoined(couple.id, player.id, (now.getTime() - couple.createdAt.getTime()) / 3_600_000);
+    reportPartnerJoined({ playerId: player.id, coupleId: couple.id }, (now.getTime() - couple.createdAt.getTime()) / 3_600_000);
     for (const starter of couple.players) nudgePlayer(db, starter.id, partnerJoined(player.name));
-    return { kind: 'joined', token };
+    return { kind: 'joined', token, playerId: player.id };
   } catch (error) {
     // (coupleId, seat) is unique: two people racing for one link, one wins.
     if (isUniqueViolation(error)) return { kind: 'taken' };
@@ -308,14 +315,14 @@ export async function submitAnswer(db: Db, ctx: PlayerContext, input: AnswerInpu
   }
 
   const pack = isPackId(ctx.couple.packId) ? ctx.couple.packId : DEFAULT_PACK;
-  reportQuestionAnswered(answerId, ctx.player.id, { seat, kind: question.kind, pack, roundNumber: round.number });
+  reportQuestionAnswered(answerId, actorOf(ctx), { seat, kind: question.kind, pack, roundNumber: round.number });
   const other = round.answers.find((a) => a.playerId !== ctx.player.id);
   if (other) {
     // Seen after our own insert: the round is revealed now. (If both inserts
     // race, each misses the other and the event is lost; the reveal itself is
     // derived on read, so the game is unaffected.)
     const matched = question.kind === 'pick' ? other.choice === data.choice : null;
-    reportRoundRevealed(ctx.couple.id, round.id, { kind: question.kind, roundNumber: round.number, matched });
+    reportRoundRevealed(round.id, actorOf(ctx), { kind: question.kind, roundNumber: round.number, matched });
     nudgePlayer(db, other.playerId, roundRevealed(ctx.player.name));
   } else {
     const partner = ctx.couple.players.find((p) => p.id !== ctx.player.id);
@@ -361,7 +368,7 @@ export async function choosePack(db: Db, ctx: PlayerContext, packId: string): Pr
   if (pack.audience !== 'couple' || packAccess(pack) !== 'open') return { kind: 'unknown_pack' };
   if (ctx.couple.packId !== packId) {
     await db.couple.update({ where: { id: ctx.couple.id }, data: { packId } });
-    reportPackChosen(ctx.couple.id, packId);
+    reportPackChosen(actorOf(ctx), packId);
   }
   return { kind: 'chosen' };
 }
@@ -370,5 +377,5 @@ export async function choosePack(db: Db, ctx: PlayerContext, packId: string): Pr
 export async function endCouple(db: Db, ctx: PlayerContext): Promise<void> {
   const rounds = await loadRounds(db, ctx);
   await db.couple.deleteMany({ where: { id: ctx.couple.id } });
-  reportCoupleEnded(ctx.couple.id, rounds.filter((r) => r.answers.length >= 2).length);
+  reportCoupleEnded(actorOf(ctx), rounds.filter((r) => r.answers.length >= 2).length);
 }

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Avatar } from '@/components/art/Avatar';
 import { tap } from '@/lib/client/haptics';
 import { useSwipe } from '@/lib/client/use-swipe';
+import { useTrackOnce } from '@/lib/client/use-track';
 
 /** Three pairs and what "Sam" picked: a taste of This or that before signing up. Nothing is sent anywhere. */
 const PAIRS: readonly { pair: readonly [string, string]; theirs: 0 | 1 }[] = [
@@ -25,6 +26,7 @@ export function TryThisOrThat() {
     setPicks((before) => (before.length < PAIRS.length ? [...before, side] : before));
   };
   const swipe = useSwipe(choose, !done);
+  useTrackOnce(done ? 'landing' : null, 'landing_demo_finished', { matched, total: PAIRS.length });
 
   return (
     <div className="panel p-5 flex flex-col gap-4 w-full max-w-[420px]" aria-live="polite">

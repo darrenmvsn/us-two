@@ -61,4 +61,15 @@ describe('POST /api/visits', () => {
     expect(statuses.at(-1)).toBe(429);
     expect(statuses.slice(0, 30).every((s) => s === 204)).toBe(true);
   });
+
+  it('credits the visit to the browser analytics id when it has one', async () => {
+    recordVisit.mockReturnValue({ kind: 'unattributed' });
+    await POST(post(visit, { cookie: 'us2_aid=a.0193c2d1-7b8a-7c3e-9f00-1234567890ab' }));
+    expect(recordVisit.mock.calls[0]![1].visitor).toBe('0193c2d1-7b8a-7c3e-9f00-1234567890ab');
+  });
+
+  it('records nothing for a crawler', async () => {
+    expect((await POST(post(visit, { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }))).status).toBe(204);
+    expect(recordVisit).not.toHaveBeenCalled();
+  });
 });
