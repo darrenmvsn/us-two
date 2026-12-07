@@ -57,7 +57,7 @@ describe('question pages', () => {
     expect([...listed].sort()).toEqual(PACKS.map((p) => p.id).sort());
   });
 
-  it('never lists the same packs twice: a page that repeats another is thin to a search engine', () => {
+  it('never repeats another page'''s exact list (a copy is thin to a search engine)', () => {
     const lists = QUESTION_PAGES.map((page) => (page.source.kind === 'packs' ? [...page.source.packs].sort().join('+') : page.source.kind));
     expect(new Set(lists).size).toBe(lists.length);
   });
