@@ -128,6 +128,13 @@ export const QUESTION_PAGES: readonly QuestionPage[] = [
     intro: 'Growing up together, and what comes next.',
     source: packs('siblings'),
   },
+  {
+    slug: 'date-night-questions',
+    keyword: 'date night questions',
+    description: 'Date night questions for couples: flirty ones, would you rather and easy laughs, for dinner, a drive or a night in. Free.',
+    intro: 'Flirty first, then would you rather, then easy laughs. Order something and start.',
+    source: packs('flirty', 'would-you-rather', 'everyday'),
+  },
 ];
 
 export function questionPageBySlug(slug: string): QuestionPage | undefined {
