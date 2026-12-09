@@ -34,6 +34,7 @@ const SHIPPED_SLUGS = [
   'money-questions-for-couples',
   'questions-for-best-friends',
   'questions-for-siblings',
+  'date-night-questions',
 ];
 
 describe('question pages', () => {
@@ -54,6 +55,11 @@ describe('question pages', () => {
       }
     }
     expect([...listed].sort()).toEqual(PACKS.map((p) => p.id).sort());
+  });
+
+  it("never repeats another page's exact list (a copy is thin to a search engine)", () => {
+    const lists = QUESTION_PAGES.map((page) => (page.source.kind === 'packs' ? [...page.source.packs].sort().join('+') : page.source.kind));
+    expect(new Set(lists).size).toBe(lists.length);
   });
 
   it('writes a description that fits a search result and a one-line intro', () => {
