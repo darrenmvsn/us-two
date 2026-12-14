@@ -135,6 +135,20 @@ export const QUESTION_PAGES: readonly QuestionPage[] = [
     intro: 'Flirty first, then would you rather, then easy laughs. Order something and start.',
     source: packs('flirty', 'would-you-rather', 'everyday'),
   },
+  {
+    slug: 'fun-questions-to-ask-your-partner',
+    keyword: 'fun questions to ask your partner',
+    description: 'Fun questions to ask your partner: silly, sweet and would you rather, for a drive, a queue or a lazy Sunday. Free, no sign-up.',
+    intro: 'Easy laughs first, then two options and no easy answers.',
+    source: packs('everyday', 'would-you-rather'),
+  },
+  {
+    slug: 'relationship-questions',
+    keyword: 'relationship questions',
+    description: 'Relationship questions for couples about love, the future, money, home and time apart. Read the list or play it on one phone, free.',
+    intro: 'The big talks, one at a time: who you are, where you are going and how you live.',
+    source: packs('deep', 'future-us', 'money-home', 'long-distance'),
+  },
 ];
 
 export function questionPageBySlug(slug: string): QuestionPage | undefined {

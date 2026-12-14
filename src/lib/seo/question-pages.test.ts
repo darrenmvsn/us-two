@@ -35,6 +35,8 @@ const SHIPPED_SLUGS = [
   'questions-for-best-friends',
   'questions-for-siblings',
   'date-night-questions',
+  'fun-questions-to-ask-your-partner',
+  'relationship-questions',
 ];
 
 describe('question pages', () => {
