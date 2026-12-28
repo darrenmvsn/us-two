@@ -9,6 +9,36 @@ link, the other joins.
 Part of the Viralab project (`AGENTS.md`). Next.js 16, React 19, Prisma on
 Postgres 16, Tailwind 4. Runs at $0: no model or paid API calls.
 
+**Play it: [us-two-silk.vercel.app](https://us-two-silk.vercel.app)**
+
+## Question lists
+
+Every pack is also a free public list ([all lists](https://us-two-silk.vercel.app/questions)):
+
+- [Questions for couples](https://us-two-silk.vercel.app/questions/questions-for-couples)
+- [Deep questions to ask your partner](https://us-two-silk.vercel.app/questions/deep-questions-to-ask-your-partner)
+- [Questions to ask your boyfriend](https://us-two-silk.vercel.app/questions/questions-to-ask-your-boyfriend)
+- [Questions to ask your girlfriend](https://us-two-silk.vercel.app/questions/questions-to-ask-your-girlfriend)
+- [Would you rather questions for couples](https://us-two-silk.vercel.app/questions/would-you-rather-questions-for-couples)
+- [This or that questions for couples](https://us-two-silk.vercel.app/questions/this-or-that-questions-for-couples)
+- [Long distance relationship questions](https://us-two-silk.vercel.app/questions/long-distance-relationship-questions)
+- [First date questions](https://us-two-silk.vercel.app/questions/first-date-questions)
+- [Flirty questions for couples](https://us-two-silk.vercel.app/questions/flirty-questions-for-couples)
+- [Late night questions](https://us-two-silk.vercel.app/questions/late-night-questions)
+- [Questions about the future](https://us-two-silk.vercel.app/questions/questions-about-the-future-for-couples)
+- [Money questions for couples](https://us-two-silk.vercel.app/questions/money-questions-for-couples)
+- [Date night questions](https://us-two-silk.vercel.app/questions/date-night-questions)
+- [Fun questions to ask your partner](https://us-two-silk.vercel.app/questions/fun-questions-to-ask-your-partner)
+- [Relationship questions](https://us-two-silk.vercel.app/questions/relationship-questions)
+- [Questions for best friends](https://us-two-silk.vercel.app/questions/questions-for-best-friends)
+- [Questions for siblings](https://us-two-silk.vercel.app/questions/questions-for-siblings)
+
+## More from the same maker
+
+- [Tickr](https://moatlab-eight.vercel.app): free stock analysis with a DCF calculator you can edit
+- [DesignLoop](https://designloop-olive.vercel.app): system design interview practice on a whiteboard, with breakdowns of classic problems
+- [Viralab](https://140-238-194-43.sslip.io): short-form reels for solo founders, made from your website
+
 ## Run it
 
 ```bash
